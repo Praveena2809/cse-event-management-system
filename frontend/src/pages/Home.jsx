@@ -155,16 +155,29 @@ export default function Home() {
         <FloatingChrome shape="sparkle6" size={38} depth={30} className="left-[2%] bottom-[24%] hidden lg:block" />
 
         <div className="mx-auto max-w-[1400px] px-4 pt-6 sm:px-6 lg:px-10">
-          <div className="grid grid-cols-1 gap-2 font-mono text-[10.5px] uppercase tracking-[0.24em] text-muted sm:grid-cols-3 sm:text-[11px]">
-            <span className="animate-fade-up">Anna University affiliated college</span>
-            <span className="hidden animate-fade-up text-center [animation-delay:80ms] sm:block">Dept. of Computer Science & Engineering</span>
-            <span className="hidden animate-fade-up text-right tabular-nums [animation-delay:160ms] sm:block">{fmtDate(now)}</span>
+          {/* institution bar */}
+          <div className="relative z-10 grid grid-cols-1 items-end gap-4 border-b border-line-strong pb-4 sm:grid-cols-[1fr_auto] lg:grid-cols-[1fr_auto_1fr]">
+            <div className="animate-fade-up">
+              <p className="text-[17px] font-extrabold uppercase leading-tight tracking-[0.08em] text-fg sm:text-[19px]">
+                College of Engineering Guindy
+              </p>
+              <p className="mt-1 font-mono text-[11.5px] font-bold uppercase tracking-[0.3em] text-fg/80">Anna University</p>
+            </div>
+            <div className="animate-fade-up [animation-delay:80ms] lg:text-center">
+              <p className="inline-flex items-center gap-2 border border-accent/60 bg-accent-soft px-3 py-1.5 text-[13px] font-bold uppercase tracking-[0.12em] text-accent-text sm:text-[14px]">
+                <span className="h-1.5 w-1.5 bg-accent" aria-hidden="true" />
+                Department of Computer Science &amp; Engineering
+              </p>
+            </div>
+            <span className="hidden animate-fade-up text-right font-mono text-[11px] font-semibold uppercase tracking-[0.24em] text-muted tabular-nums [animation-delay:160ms] lg:block">
+              {fmtDate(now)}
+            </span>
           </div>
 
           <div className="relative z-10 mt-10 grid gap-10 sm:mt-12 xl:grid-cols-[1fr_380px] xl:items-start">
           {/* wordmark */}
           <div className="pointer-events-none">
-            <h1 className="sr-only">CSE Events — Department of Computer Science and Engineering event management system</h1>
+            <h1 className="sr-only">CSE Events — Department of Computer Science and Engineering, College of Engineering Guindy, Anna University</h1>
             <p
               aria-hidden="true"
               data-text="CSE"

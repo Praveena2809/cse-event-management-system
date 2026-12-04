@@ -1,131 +1,284 @@
+import mongoose from "mongoose";
 import { asyncHandler } from "../utils/asyncHandler.js";
-import { CoordinatorApplication } from "../models/CoordinatorApplication.js";
-import { User } from "../models/User.js";
-import { sendEmail } from "../utils/email.js";
-
+import { HttpError } from "../utils/httpError.js";
 import {
+  CoordinatorApplication,
+  POSITIONS,
+  EVENT_CATEGORIES,
+  SKILLS,
+  APPLICATION_STATUSES,
+  DECLARATION_TEXT,
+} from "../models/CoordinatorApplication.js";
+import { User, PASSED_OUT } from "../models/User.js";
+import { sendEmail } from "../utils/email.js";
+import {
+  coordinatorApplicationSubmittedTemplate,
   coordinatorApprovalTemplate,
   coordinatorRejectionTemplate,
 } from "../templates/emailTemplates.js";
 
+const clientUrl = (path) => `${(process.env.CLIENT_URL || "http://localhost:5173").replace(/\/+$/, "")}${path}`;
+
+const LIMITS = {
+  motivation: { min: 50, max: 2000 },
+  previousExperience: { min: 20, max: 2000 },
+  additionalInfo: { max: 1000 },
+  remarks: { min: 5, max: 1000 },
+};
+
+const fmtDate = (d) =>
+  new Date(d).toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Kolkata" });
+
+// Emails never block or fail the request (sendEmail already logs failures).
+const notify = (mail) => {
+  Promise.resolve()
+    .then(() => sendEmail(mail))
+    .catch(() => {});
+};
+
+const isId = (id) => mongoose.Types.ObjectId.isValid(id);
+
+/** Why a user may not submit a new application right now (null = may apply). */
+const applyBlocker = (user, latest) => {
+  if (user.role !== "participant") return "Only participants can apply to become coordinators";
+  if (user.year === PASSED_OUT) return "Passed-out students cannot apply to become coordinators";
+  if (latest?.status === "pending") return "You already have an application pending approval";
+  return null;
+};
+
+const pickList = (value, allowed, label) => {
+  const list = Array.isArray(value) ? value : value ? [value] : [];
+  const clean = [...new Set(list.map((v) => String(v).trim()))];
+  if (!clean.length) throw new HttpError(400, `Select at least one ${label}`);
+  const bad = clean.find((v) => !allowed.includes(v));
+  if (bad) throw new HttpError(400, `Invalid ${label}: ${bad}`);
+  return clean;
+};
+
+const text = (value, label, { min = 0, max }) => {
+  const v = typeof value === "string" ? value.trim() : "";
+  if (min && v.length < min) {
+    throw new HttpError(400, v ? `${label} must be at least ${min} characters` : `${label} is required`);
+  }
+  if (v.length > max) throw new HttpError(400, `${label} must be at most ${max} characters`);
+  return v;
+};
+
+const validateApplication = (body) => {
+  const position = String(body.position || "").trim();
+  if (!POSITIONS.includes(position)) throw new HttpError(400, "Select the position you are applying for");
+
+  const eventCategories = pickList(body.eventCategories, EVENT_CATEGORIES, "event category");
+  const motivation = text(body.motivation, "Why you want to become a coordinator", LIMITS.motivation);
+  const previousExperience = text(body.previousExperience, "Previous event organising experience", LIMITS.previousExperience);
+  const skills = pickList(body.skills, SKILLS, "skill");
+  const additionalInfo = text(body.additionalInfo, "Additional information", LIMITS.additionalInfo);
+
+  let cgpa;
+  if (body.cgpa !== undefined && body.cgpa !== null && String(body.cgpa).trim() !== "") {
+    cgpa = Number(body.cgpa);
+    if (!Number.isFinite(cgpa) || cgpa < 0 || cgpa > 10) throw new HttpError(400, "CGPA must be between 0 and 10");
+  }
+
+  if (body.declarationAccepted !== true) throw new HttpError(400, "Please accept the declaration to submit");
+
+  return { position, eventCategories, motivation, previousExperience, skills, additionalInfo, cgpa };
+};
+
+// GET /api/coordinator-applications/options
+export const applicationOptions = asyncHandler(async (req, res) => {
+  res.json({
+    positions: POSITIONS,
+    eventCategories: EVENT_CATEGORIES,
+    skills: SKILLS,
+    declaration: DECLARATION_TEXT,
+    limits: LIMITS,
+  });
+});
+
+// POST /api/coordinator-applications  (participant)
 export const submitCoordinatorApplication = asyncHandler(async (req, res) => {
-  const existing = await CoordinatorApplication.findOne({ applicant: req.user._id });
-  if (existing && existing.status === "pending_review") {
-    res.status(400);
-    throw new Error("Application already submitted and pending");
-  }
+  const user = req.user;
+  const latest = await CoordinatorApplication.findOne({ applicant: user._id }).sort({ createdAt: -1 });
+  const blocker = applyBlocker(user, latest);
+  if (blocker) throw new HttpError(latest?.status === "pending" ? 409 : 403, blocker);
 
-  const payload = {
-    applicant: req.user._id,
-    name: req.body.name || req.user.name,
-    registerNumber: req.body.registerNumber || req.user.registerNumber,
-    year: req.body.year || req.user.year,
-    department: req.body.department || req.user.department,
-    phone: req.body.phone || req.user.phone,
-    email: req.body.email || req.user.email,
-    cgpa: req.body.cgpa,
-    achievements: req.body.achievements,
-    visionForEvent: req.body.visionForEvent,
-    status: "pending_review",
-    rejectionReason: undefined,
-  };
+  const fields = validateApplication(req.body || {});
 
-  const app = await CoordinatorApplication.findOneAndUpdate(
-    { applicant: req.user._id },
-    payload,
-    { upsert: true, new: true }
-  );
-
-  res.status(201).json({ application: app });
-});
-
-export const myCoordinatorApplication = asyncHandler(async (req, res) => {
-  const app = await CoordinatorApplication.findOne({ applicant: req.user._id });
-  res.json({ application: app });
-});
-
-// HOD
-export const listApplications = asyncHandler(async (req, res) => {
-  const apps = await CoordinatorApplication.find().sort({ createdAt: -1 }).populate("applicant", "name email");
-  res.json({ applications: apps });
-});
-
-export const approveApplication = asyncHandler(async (req, res) => {
-  const app = await CoordinatorApplication.findById(req.params.id).populate("applicant");
-  if (!app) {
-    res.status(404);
-    throw new Error("Application not found");
-  }
-
-  app.status = "approved";
-  app.rejectionReason = undefined;
-  app.reviewedBy = req.user._id;
-  app.reviewedAt = new Date();
-  await app.save();
-
-  // Promote user to coordinator
-  const user = await User.findById(app.applicant._id);
-  user.role = "coordinator";
-  await user.save();
-
-  // Email automation: send coordinator access info
+  let application;
   try {
-    await sendEmail({
-      to: user.email,
-      subject:
-        "Coordinator Application Approved - CSEA Event System",
-      html: coordinatorApprovalTemplate({
-        name: user.name,
-      }),
+    application = await CoordinatorApplication.create({
+      applicant: user._id,
+      // profile snapshot comes from the account, never from the request body
+      name: user.name,
+      registerNumber: user.registerNumber,
+      year: user.year,
+      department: user.department,
+      section: user.section,
+      phone: user.phone,
+      email: user.email,
+      ...fields,
+      declarationAccepted: true,
+      status: "pending",
+      appliedAt: new Date(),
     });
-  } catch (e) {
-    // ignore in dev
+  } catch (err) {
+    // partial unique index: a concurrent duplicate submission
+    if (err?.code === 11000) throw new HttpError(409, "You already have an application pending approval");
+    throw err;
   }
 
-  res.json({ application: app });
+  notify({
+    to: user.email,
+    subject: "Coordinator Application Received - CSEA Event System",
+    html: coordinatorApplicationSubmittedTemplate({
+      name: user.name,
+      position: application.position,
+      appliedAt: fmtDate(application.appliedAt),
+      statusUrl: clientUrl("/dashboard/participant/apply-coordinator"),
+    }),
+  });
+
+  res.status(201).json({ application });
 });
 
-export const rejectApplication = asyncHandler(async (req, res) => {
-  const { reason } = req.body;
-  if (!reason) {
-    res.status(400);
-    throw new Error("Rejection reason is required");
+// GET /api/coordinator-applications/my-application  (and legacy /me)
+export const myCoordinatorApplication = asyncHandler(async (req, res) => {
+  const apps = await CoordinatorApplication.find({ applicant: req.user._id })
+    .sort({ createdAt: -1 })
+    .select("-__v")
+    .lean();
+  const application = apps[0] || null;
+  const blocker = applyBlocker(req.user, application);
+  res.json({
+    application,
+    previousCount: Math.max(0, apps.length - 1),
+    canApply: !blocker,
+    reason: blocker,
+    role: req.user.role,
+  });
+});
+
+// GET /api/coordinator-applications  (HOD) ?status=pending|approved|rejected
+export const listApplications = asyncHandler(async (req, res) => {
+  const filter = {};
+  const { status } = req.query;
+  if (status && status !== "all") {
+    if (!APPLICATION_STATUSES.includes(status)) throw new HttpError(400, "Invalid status filter");
+    filter.status = status;
   }
+
+  const [applications, counts] = await Promise.all([
+    CoordinatorApplication.find(filter)
+      .sort({ appliedAt: -1, createdAt: -1 })
+      .select("name registerNumber year department section position status appliedAt createdAt reviewedAt")
+      .lean(),
+    CoordinatorApplication.aggregate([{ $group: { _id: "$status", n: { $sum: 1 } } }]),
+  ]);
+
+  const stats = { total: 0, pending: 0, approved: 0, rejected: 0 };
+  for (const c of counts) {
+    stats.total += c.n;
+    if (c._id in stats) stats[c._id] += c.n;
+  }
+  res.json({ applications, stats });
+});
+
+// GET /api/coordinator-applications/:id  (HOD, or the applicant themself)
+export const getApplication = asyncHandler(async (req, res) => {
+  if (!isId(req.params.id)) throw new HttpError(404, "Application not found");
+  const application = await CoordinatorApplication.findById(req.params.id)
+    .populate("reviewedBy", "name role")
+    .lean();
+  const isHod = req.user.role === "hod";
+  // 404 (not 403) so ids of other students' applications are not revealed
+  if (!application || (!isHod && String(application.applicant) !== String(req.user._id))) {
+    throw new HttpError(404, "Application not found");
+  }
+  res.json({ application });
+});
+
+// PATCH /api/coordinator-applications/:id/approve  (HOD)
+export const approveApplication = asyncHandler(async (req, res) => {
+  if (!isId(req.params.id)) throw new HttpError(404, "Application not found");
+  const app = await CoordinatorApplication.findById(req.params.id);
+  if (!app) throw new HttpError(404, "Application not found");
+  if (String(app.applicant) === String(req.user._id)) {
+    throw new HttpError(403, "You cannot review your own application");
+  }
+  if (app.status !== "pending") throw new HttpError(409, `This application has already been ${app.status}`);
+
+  const applicant = await User.findById(app.applicant);
+  if (!applicant) throw new HttpError(409, "The applicant's account no longer exists");
+  if (applicant.role !== "participant") {
+    throw new HttpError(409, `The applicant is no longer a participant (current role: ${applicant.role})`);
+  }
+  if (applicant.year === PASSED_OUT) throw new HttpError(409, "The applicant has passed out");
+
+  const remarks = typeof req.body?.remarks === "string" ? req.body.remarks.trim().slice(0, LIMITS.remarks.max) : "";
+  const reviewedAt = new Date();
+
+  // 1) claim the application (only one reviewer can win)
+  const updated = await CoordinatorApplication.findOneAndUpdate(
+    { _id: app._id, status: "pending" },
+    { $set: { status: "approved", reviewedBy: req.user._id, reviewedAt, hodRemarks: remarks || undefined } },
+    { new: true }
+  );
+  if (!updated) throw new HttpError(409, "This application was reviewed by someone else just now");
+
+  // 2) promote the user; roll the application back if that fails
+  try {
+    const r = await User.updateOne({ _id: applicant._id, role: "participant" }, { $set: { role: "coordinator" } });
+    if (r.modifiedCount !== 1) throw new HttpError(409, "The applicant's role changed during review");
+  } catch (err) {
+    await CoordinatorApplication.updateOne(
+      { _id: app._id, status: "approved", reviewedAt },
+      { $set: { status: "pending" }, $unset: { reviewedBy: "", reviewedAt: "", hodRemarks: "" } }
+    );
+    throw err;
+  }
+
+  notify({
+    to: applicant.email,
+    subject: "Coordinator Application Approved - CSEA Event System",
+    html: coordinatorApprovalTemplate({
+      name: applicant.name,
+      position: updated.position,
+      remarks,
+      dashboardUrl: clientUrl("/dashboard/coordinator"),
+    }),
+  });
+
+  res.json({ application: updated });
+});
+
+// PATCH /api/coordinator-applications/:id/reject  (HOD)  { remarks }
+export const rejectApplication = asyncHandler(async (req, res) => {
+  if (!isId(req.params.id)) throw new HttpError(404, "Application not found");
+  // `reason` kept for the earlier client
+  const remarks = text(req.body?.remarks ?? req.body?.reason, "Rejection remarks", LIMITS.remarks);
 
   const app = await CoordinatorApplication.findById(req.params.id);
-  if (!app) {
-    res.status(404);
-    throw new Error("Application not found");
+  if (!app) throw new HttpError(404, "Application not found");
+  if (String(app.applicant) === String(req.user._id)) {
+    throw new HttpError(403, "You cannot review your own application");
   }
 
-  app.status = "rejected";
-  app.rejectionReason = reason;
-  app.reviewedBy = req.user._id;
-  app.reviewedAt = new Date();
-  await app.save();
-
-  const user = await User.findById(
-    app.applicant
+  const updated = await CoordinatorApplication.findOneAndUpdate(
+    { _id: app._id, status: "pending" },
+    { $set: { status: "rejected", hodRemarks: remarks, reviewedBy: req.user._id, reviewedAt: new Date() } },
+    { new: true }
   );
-  
-  try {
-    await sendEmail({
-      to: user.email,
-      subject:
-        "Coordinator Application Rejected - CSEA Event System",
-      html:
-        coordinatorRejectionTemplate({
-          name: user.name,
-          reason,
-        }),
-    });
-  } catch (error) {
-    console.log(
-      "Rejection email failed:",
-      error.message
-    );
-  }
-  
-  res.json({ application: app });
-});
+  if (!updated) throw new HttpError(409, `This application has already been ${app.status}`);
 
+  const applicant = await User.findById(app.applicant).select("name email");
+  if (applicant) {
+    notify({
+      to: applicant.email,
+      subject: "Coordinator Application Update - CSEA Event System",
+      html: coordinatorRejectionTemplate({ name: applicant.name, reason: remarks, position: updated.position }),
+    });
+  }
+
+  res.json({ application: updated });
+});

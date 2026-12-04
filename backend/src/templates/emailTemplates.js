@@ -39,82 +39,70 @@ export const registrationEmailTemplate = ({
     </div>
     `;
   };
-  export const coordinatorApprovalTemplate = ({
-    name,
-  }) => {
-    return `
+  // ---- Coordinator applications -------------------------------------------
+  const esc = (v) =>
+    String(v ?? "")
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;")
+      .replace(/'/g, "&#39;");
+
+  const box = (inner, bg = "#f9f9f9") => `
+      <div style="border:1px solid #ddd; padding:15px; border-radius:10px; background:${bg};">
+        ${inner}
+      </div>`;
+
+  const signoff = `
+      <br/>
+      <p>
+        Regards,<br/>
+        <b>CSEA Event Management Team</b><br/>
+        Department of CSE, College of Engineering Guindy, Anna University
+      </p>`;
+
+  export const coordinatorApplicationSubmittedTemplate = ({ name, position, appliedAt, statusUrl }) => `
+    <div style="font-family: Arial; padding:20px;">
+      <h2>📨 Coordinator Application Received</h2>
+      <p>Hello <b>${esc(name)}</b>,</p>
+      <p>We have received your application to become a coordinator. The HOD will review it shortly.</p>
+      ${box(`
+        <p><b>Position:</b> ${esc(position)}</p>
+        <p><b>Submitted:</b> ${esc(appliedAt)}</p>
+        <p><b>Status:</b> Pending approval</p>`)}
+      ${statusUrl ? `<p>You can track the status any time: <a href="${esc(statusUrl)}">${esc(statusUrl)}</a></p>` : ""}
+      ${signoff}
+    </div>`;
+
+  export const coordinatorApprovalTemplate = ({ name, position, dashboardUrl, remarks }) => `
     <div style="font-family: Arial; padding:20px;">
       <h2>✅ Coordinator Application Approved</h2>
-  
-      <p>Hello <b>${name}</b>,</p>
-  
+      <p>Hello <b>${esc(name)}</b>,</p>
       <p>
-        Congratulations! Your application to become a
-        <b>Coordinator</b> has been approved by the HOD.
+        Congratulations! Your application${position ? ` for <b>${esc(position)}</b>` : ""} has been
+        approved by the HOD and you have been granted <b>coordinator access</b>.
       </p>
-  
-      <div style="
-        border:1px solid #ddd;
-        padding:15px;
-        border-radius:10px;
-        background:#f9f9f9;
-      ">
-        <p>
-          You can now access the
-          <b>Coordinator Dashboard</b>
-          using your existing login credentials.
-        </p>
-      </div>
-  
-      <br/>
-  
-      <p>
-        Regards,<br/>
-        <b>CSEA Event Management Team</b>
-      </p>
-    </div>
-    `;
-  };
-  
-  export const coordinatorRejectionTemplate = ({
-    name,
-    reason,
-  }) => {
-    return `
+      ${box(`
+        <p>Sign in with your existing student credentials to open the <b>Coordinator Dashboard</b>,
+        where you can propose events, manage sessions, take attendance and issue certificates.</p>
+        ${dashboardUrl ? `<p><a href="${esc(dashboardUrl)}">Open the Coordinator Dashboard</a></p>` : ""}
+        ${remarks ? `<p><b>HOD remarks:</b> ${esc(remarks)}</p>` : ""}`)}
+      ${signoff}
+    </div>`;
+
+  export const coordinatorRejectionTemplate = ({ name, reason, position }) => `
     <div style="font-family: Arial; padding:20px;">
-      <h2>❌ Coordinator Application Rejected</h2>
-  
-      <p>Hello <b>${name}</b>,</p>
-  
+      <h2>Coordinator Application Update</h2>
+      <p>Hello <b>${esc(name)}</b>,</p>
       <p>
-        Your Coordinator application has been reviewed
-        by the HOD and was not approved.
+        Your coordinator application${position ? ` for <b>${esc(position)}</b>` : ""} has been reviewed
+        by the HOD and was not approved this time.
       </p>
-  
-      <div style="
-        border:1px solid #ddd;
-        padding:15px;
-        border-radius:10px;
-        background:#fff3f3;
-      ">
-        <p>
-          <b>Reason:</b> ${reason}
-        </p>
-      </div>
-  
-      <p>
-        You may improve your profile and apply again later.
-      </p>
-  
-      <br/>
-  
-      <p>
-        Regards,<br/>
-        <b>CSEA Event Management Team</b>
-      </p>
-    </div>
-    `;
-  };
+      ${box(`<p><b>HOD remarks:</b> ${esc(reason)}</p>`, "#fff3f3")}
+      <p>You may address the remarks above and apply again from your dashboard.</p>
+      ${signoff}
+    </div>`;
+
   export const eventApprovalTemplate = ({
     coordinatorName,
     eventName,

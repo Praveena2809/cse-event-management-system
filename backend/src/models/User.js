@@ -463,6 +463,9 @@
 import mongoose from "mongoose";
 import bcrypt from "bcryptjs";
 
+export const STUDENT_YEARS = ["1", "2", "3", "4"];
+export const PASSED_OUT = "passed_out";
+
 export const roles = [
   "participant",
   "coordinator",
@@ -511,8 +514,21 @@ const userSchema = new mongoose.Schema(
       type: String,
     },
 
+    // "1".."4" while studying; "passed_out" once the student completes 4th
+    // year. Promoted automatically at the end of each academic year — see
+    // utils/academicYear.js and models/AcademicCalendar.js.
     year: {
       type: String,
+    },
+
+    section: {
+      type: String,
+      trim: true,
+      maxlength: 10,
+    },
+
+    passedOutAt: {
+      type: Date,
     },
 
     department: {

@@ -59,6 +59,7 @@ const AdminOverview = lazy(() => import("./dashboards/AdminOverview"));
 const ManageUsers = lazy(() => import("./dashboards/ManageUsers"));
 const ManageVenues = lazy(() => import("./dashboards/ManageVenues"));
 const ManageEvents = lazy(() => import("./dashboards/ManageEvents"));
+const AcademicCalendar = lazy(() => import("./dashboards/AcademicCalendar"));
 export default function App() {
   return (
     <div className="min-h-screen">
@@ -158,12 +159,13 @@ export default function App() {
               }
             />
 
-            {/* Participant */}
+            {/* Participant (student coordinators can switch to participant mode via /select-mode) */}
             <Route
               element={
                 <ProtectedRoute
                   roles={[
                     "participant",
+                    "coordinator",
                   ]}
                 />
               }
@@ -425,6 +427,12 @@ export default function App() {
     <Route
       path="manage-events"
       element={<ManageEvents />}
+    />
+
+    {/* Academic year → automatic student promotion */}
+    <Route
+      path="academic-year"
+      element={<AcademicCalendar />}
     />
   </Route>
 </Route>

@@ -18,6 +18,7 @@ export default function Register() {
     name: "",
     registerNumber: "",
     year: "",
+    section: "",
     department: "CSE",
     phone: "",
     email: "",
@@ -130,9 +131,10 @@ export default function Register() {
           </select>
         </div>
 
+        {field("section", "Section", { placeholder: "e.g. A", maxLength: 10, autoCapitalize: "characters" })}
         {field("department", "Department")}
         {field("phone", "Phone number", { placeholder: "10-digit mobile", autoComplete: "tel", inputMode: "tel", required: true })}
-        {field("email", "Email", { type: "email", placeholder: "you@college.edu", autoComplete: "email", required: true }, true)}
+        {field("email", "Email", { type: "email", placeholder: "you@college.edu", autoComplete: "email", required: true })}
 
         <div className="md:col-span-2">
           <label htmlFor="reg-college" className="field-label">

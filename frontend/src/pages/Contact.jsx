@@ -7,7 +7,7 @@ import RetroWindow from "../components/ui/RetroWindow";
 const CHANNELS = [
   { icon: EnvelopeIcon, label: "Email", value: "cse-events@college.edu", href: "mailto:cse-events@college.edu" },
   { icon: PhoneIcon, label: "Phone", value: "+91 90000 00000", href: "tel:+919000000000" },
-  { icon: MapPinIcon, label: "Office", value: "Department of CSE, Anna University affiliated college" },
+  { icon: MapPinIcon, label: "Office", value: "Department of CSE, College of Engineering Guindy, Anna University" },
 ];
 
 export default function Contact() {

@@ -49,7 +49,7 @@ const run = async () => {
     email: "participant@example.com",
     role: "participant",
     password,
-    extra: { registerNumber: "CSE001", year: "3", department: "CSE", phone: "9000000001" },
+    extra: { registerNumber: "CSE001", year: "3", section: "A", department: "CSE", phone: "9000000001" },
   });
   await upsertUser({
     name: "Sample Coordinator",

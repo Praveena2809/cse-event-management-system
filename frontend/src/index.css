@@ -862,6 +862,11 @@
     border-color: var(--invert-bg);
     color: var(--invert-fg);
   }
+  /* checkbox chips (multi-select): keyboard focus ring on the label */
+  .chip:has(input:focus-visible) {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
 
   /* loading skeleton */
   .skeleton {

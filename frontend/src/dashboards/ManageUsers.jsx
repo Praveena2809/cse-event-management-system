@@ -8,6 +8,7 @@ import { confirmDialog } from "../utils/confirm";
 import { Pagination, SortHeader } from "../components/ui/DataTableControls";
 import { sortRows } from "../utils/table";
 import { ROLE_LABELS } from "../utils/roles";
+import { isPassedOut, yearLabel } from "../utils/year";
 
 const PAGE_SIZE = 10;
 
@@ -160,6 +161,7 @@ export default function ManageUsers() {
                 <tr>
                   <SortHeader label="Name" col="name" sort={sort} onSort={onSort} />
                   <SortHeader label="Email" col="email" sort={sort} onSort={onSort} />
+                  <SortHeader label="Year" col="year" sort={sort} onSort={onSort} />
                   <SortHeader label="Role" col="role" sort={sort} onSort={onSort} />
                   <th className="text-right">Actions</th>
                 </tr>
@@ -169,6 +171,13 @@ export default function ManageUsers() {
                   <tr key={u._id}>
                     <td className="font-medium text-fg">{u.name}</td>
                     <td className="font-mono text-[12.5px] text-fg-2">{u.email}</td>
+                    <td className="whitespace-nowrap">
+                      {isPassedOut(u.year) ? (
+                        <span className="badge">Passed out</span>
+                      ) : (
+                        <span className={u.year ? "text-fg-2" : "text-faint"}>{yearLabel(u.year, { short: true })}</span>
+                      )}
+                    </td>
                     <td>
                       <select
                         value={u.role}

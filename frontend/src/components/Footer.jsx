@@ -7,6 +7,10 @@ export default function Footer() {
         <div className="grid gap-10 md:grid-cols-[1.4fr_1fr_1fr_1fr]">
           <div>
             <p className="eyebrow-accent">// Department of CSE</p>
+            <p className="mt-3 text-[15px] font-extrabold uppercase leading-snug tracking-[0.08em] text-fg">
+              College of Engineering Guindy
+              <span className="block font-mono text-[11px] font-bold tracking-[0.3em] text-fg/80">Anna University</span>
+            </p>
             <p className="mt-3 max-w-sm text-sm text-muted">
               The official event platform for workshops, competitions and flagship department events — registration,
               attendance and certificates in one terminal.
@@ -63,8 +67,8 @@ export default function Footer() {
             CSE//EVENTS
           </p>
           <div className="space-y-1.5 text-left font-mono text-[11px] uppercase tracking-[0.22em] text-muted lg:text-right">
-            <p>Department of CSE</p>
-            <p>Anna University affiliated college</p>
+            <p className="font-bold text-fg">Department of Computer Science &amp; Engineering</p>
+            <p className="font-bold text-fg">College of Engineering Guindy, Anna University</p>
             <p>© {new Date().getFullYear()}</p>
           </div>
         </div>
