@@ -1,37 +1,74 @@
+import { Link } from "react-router-dom";
+
 export default function Footer() {
   return (
-    <footer className="border-t border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-950">
-      <div className="mx-auto grid max-w-6xl gap-6 px-4 py-10 md:grid-cols-3">
-        <div>
-          <p className="font-semibold text-slate-900 dark:text-white">Department of CSE</p>
-          <p className="mt-2 text-sm text-slate-600 dark:text-slate-300">
-            Anna University affiliated college — Event Management System
-          </p>
-        </div>
-        <div>
-          <p className="font-semibold text-slate-900 dark:text-white">Contact</p>
-          <p className="mt-2 text-sm text-slate-600 dark:text-slate-300">cse-events@college.edu</p>
-          <p className="text-sm text-slate-600 dark:text-slate-300">+91 90000 00000</p>
-        </div>
-        <div>
-          <p className="font-semibold text-slate-900 dark:text-white">Social</p>
-          <div className="mt-2 flex gap-3 text-sm text-slate-600 dark:text-slate-300">
-            <a className="hover:underline" href="#" onClick={(e) => e.preventDefault()}>
-              Instagram
-            </a>
-            <a className="hover:underline" href="#" onClick={(e) => e.preventDefault()}>
-              LinkedIn
-            </a>
-            <a className="hover:underline" href="#" onClick={(e) => e.preventDefault()}>
-              YouTube
-            </a>
+    <footer className="relative overflow-hidden border-t border-line bg-bg">
+      <div className="mx-auto max-w-[1400px] px-4 pt-14 sm:px-6 lg:px-10">
+        <div className="grid gap-10 md:grid-cols-[1.4fr_1fr_1fr_1fr]">
+          <div>
+            <p className="eyebrow-accent">// Department of CSE</p>
+            <p className="mt-3 max-w-sm text-sm text-muted">
+              The official event platform for workshops, competitions and flagship department events — registration,
+              attendance and certificates in one terminal.
+            </p>
+          </div>
+          <div>
+            <p className="eyebrow mb-3">Navigate</p>
+            <ul className="space-y-2 text-sm">
+              {[
+                ["/events", "Events"],
+                ["/leaderboard", "Leaderboard"],
+                ["/about", "About"],
+                ["/contact", "Contact"],
+              ].map(([to, label]) => (
+                <li key={to}>
+                  <Link to={to} className="text-fg-2 transition-colors hover:text-accent-text">
+                    {label}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </div>
+          <div>
+            <p className="eyebrow mb-3">Access</p>
+            <ul className="space-y-2 text-sm">
+              {[
+                ["/login", "Login"],
+                ["/register", "Student sign up"],
+                ["/guest/access", "Guest access"],
+              ].map(([to, label]) => (
+                <li key={to}>
+                  <Link to={to} className="text-fg-2 transition-colors hover:text-accent-text">
+                    {label}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </div>
+          <div>
+            <p className="eyebrow mb-3">Contact</p>
+            <ul className="space-y-2 font-mono text-[12.5px] text-fg-2">
+              <li>cse-events@college.edu</li>
+              <li>+91 90000 00000</li>
+            </ul>
           </div>
         </div>
-      </div>
-      <div className="border-t border-slate-200 py-4 text-center text-xs text-slate-500 dark:border-slate-800 dark:text-slate-400">
-        © {new Date().getFullYear()} CSE Department. All rights reserved.
+
+        <div className="mt-16 flex flex-col gap-6 border-t border-line py-8 lg:flex-row lg:items-end lg:justify-between">
+          <p
+            aria-hidden="true"
+            data-text="CSE//EVENTS"
+            className="chrome-text chrome-sheen w-fit select-none font-pixel text-[13.5vw] leading-[0.82] tracking-[0.02em] lg:text-[8.2vw] 2xl:text-[118px]"
+          >
+            CSE//EVENTS
+          </p>
+          <div className="space-y-1.5 text-left font-mono text-[11px] uppercase tracking-[0.22em] text-muted lg:text-right">
+            <p>Department of CSE</p>
+            <p>Anna University affiliated college</p>
+            <p>© {new Date().getFullYear()}</p>
+          </div>
+        </div>
       </div>
     </footer>
   );
 }
-

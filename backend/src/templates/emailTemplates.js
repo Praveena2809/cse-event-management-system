@@ -215,3 +215,94 @@ export const registrationEmailTemplate = ({
     </div>
     `;
   };
+/* =========================================================
+   GUEST REGISTRATION / ANNOUNCEMENT EMAILS
+   (all user-supplied values are HTML-escaped)
+   ========================================================= */
+
+export const escapeHtml = (value) =>
+  String(value ?? "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+
+const guestShell = (title, body) => `
+  <div style="font-family: Arial, sans-serif; background:#f4f6f9; padding:30px;">
+    <div style="max-width:650px; margin:auto; background:white; border-radius:16px; overflow:hidden; box-shadow:0 4px 15px rgba(0,0,0,0.1);">
+      <div style="background:#1e3a8a; color:white; padding:25px; text-align:center;">
+        <h1 style="margin:0;">${title}</h1>
+        <p style="margin:6px 0 0;">CSEA Event Management</p>
+      </div>
+      <div style="padding:30px;">
+        ${body}
+        <br>
+        <p>Regards,<br><b>CSEA Event Management Team</b></p>
+      </div>
+    </div>
+  </div>`;
+
+export const guestRegistrationTemplate = ({
+  name,
+  collegeName,
+  subeventName,
+  eventName,
+  dateText,
+  timeText,
+  venueName,
+  registrationId,
+  accessUrl,
+}) =>
+  guestShell(
+    "🎉 Guest Registration Successful",
+    `
+    <p>Hello <b>${escapeHtml(name)}</b> (${escapeHtml(collegeName)}),</p>
+    <p>You have been registered as a <b>guest participant</b> for:</p>
+    <div style="background:#f8fafc; border:1px solid #e5e7eb; border-radius:12px; padding:20px;">
+      <h2 style="margin-top:0;">${escapeHtml(subeventName)}</h2>
+      <p><b>📌 Main Event:</b> ${escapeHtml(eventName)}</p>
+      <p><b>📅 Date:</b> ${escapeHtml(dateText)}</p>
+      <p><b>⏰ Time:</b> ${escapeHtml(timeText)}</p>
+      <p><b>📍 Venue:</b> ${escapeHtml(venueName)}</p>
+      <p><b>🆔 Registration ID:</b> ${escapeHtml(registrationId)}</p>
+    </div>
+    <h3>📲 Attendance QR</h3>
+    <p>Please show this QR code during attendance.</p>
+    <div style="text-align:center;"><img src="cid:eventqr" width="220" /></div>
+    <div style="background:#eff6ff; border-left:4px solid #2563eb; padding:15px; border-radius:8px; margin-top:16px;">
+      <p style="margin-top:0;"><b>🔐 Your private guest access link</b></p>
+      <p>Use this link to view your registration, QR code, announcements and certificate. You do not need an account. Do not share it.</p>
+      <p><a href="${escapeHtml(accessUrl)}">${escapeHtml(accessUrl)}</a></p>
+    </div>
+    <div style="background:#fff7ed; border:1px solid #fdba74; padding:18px; border-radius:10px; margin-top:16px;">
+      <h3 style="margin-top:0;">⚠ Important</h3>
+      <ul>
+        <li>Arrive <b>15 minutes early</b> and bring your <b>college ID card</b></li>
+        <li>Your guest details are kept only for a limited period after the event</li>
+      </ul>
+    </div>`
+  );
+
+export const guestAccessLinkTemplate = ({ name, subeventName, accessUrl }) =>
+  guestShell(
+    "🔐 Your Guest Access Link",
+    `
+    <p>Hello <b>${escapeHtml(name)}</b>,</p>
+    <p>Here is a new access link for your guest registration for <b>${escapeHtml(subeventName)}</b>. Any previous link no longer works.</p>
+    <p><a href="${escapeHtml(accessUrl)}">${escapeHtml(accessUrl)}</a></p>
+    <p>If you did not request this, you can ignore this email.</p>`
+  );
+
+export const guestAnnouncementTemplate = ({ title, message, scopeName, senderName }) =>
+  guestShell(
+    "📢 Event Announcement",
+    `
+    <p>A new announcement was posted for <b>${escapeHtml(scopeName)}</b>:</p>
+    <div style="background:#fffbeb; border:1px solid #fcd34d; border-radius:12px; padding:20px;">
+      <h2 style="margin-top:0;">${escapeHtml(title)}</h2>
+      <p style="white-space:pre-line;">${escapeHtml(message)}</p>
+      <p style="color:#64748b; font-size:13px;">— ${escapeHtml(senderName)}</p>
+    </div>
+    <p>You can also see all announcements using the guest access link from your registration email.</p>`
+  );

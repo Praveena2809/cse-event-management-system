@@ -76,12 +76,12 @@
 //     <div className="space-y-4">
 //       <div className="flex items-end justify-between">
 //         <div>
-//           <h3 className="text-xl font-bold text-slate-900 dark:text-white">My Registered Events</h3>
-//           <p className="text-sm text-slate-600 dark:text-slate-300">QR code is generated after registration.</p>
+//           <h3 className="text-xl text-fg">My Registered Events</h3>
+//           <p className="text-sm text-muted">QR code is generated after registration.</p>
 //         </div>
 //         <button
 //           onClick={load}
-//           className="rounded-md border border-slate-200 px-3 py-2 text-sm hover:bg-slate-50 dark:border-slate-800 dark:hover:bg-slate-900"
+//           className="btn btn-ghost"
 //         >
 //           Refresh
 //         </button>
@@ -89,16 +89,16 @@
 
 //       <div className="space-y-3">
 //         {items.map((r) => (
-//           <div key={r._id} className="rounded-xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-950">
+//           <div key={r._id} className="rounded-xl border border-line bg-surface p-4">
 //             <div className="grid gap-4 md:grid-cols-[1fr_140px]">
 //               <div>
-//                 <p className="font-semibold text-slate-900 dark:text-white">{r.subevent?.name}</p>
-//                 <p className="text-sm text-slate-600 dark:text-slate-300">{r.subevent?.event?.name}</p>
-//                 <p className="mt-2 text-xs text-slate-500">Status: {r.status}</p>
+//                 <p className="font-semibold text-fg">{r.subevent?.name}</p>
+//                 <p className="text-sm text-muted">{r.subevent?.event?.name}</p>
+//                 <p className="mt-2 text-xs text-muted">Status: {r.status}</p>
 //                 {/* <div className="mt-3 flex flex-wrap gap-2">
 //                   <button
 //                     onClick={() => downloadCertificate(r._id)}
-//                     className="rounded-md bg-indigo-600 px-3 py-1.5 text-xs font-medium text-white hover:bg-indigo-700"
+//                     className="btn btn-primary btn-sm"
 //                   >
 //                     Download Certificate
 //                   </button>
@@ -110,7 +110,7 @@
 //         r._id
 //       )
 //     }
-//     className="rounded-md bg-indigo-600 px-3 py-1.5 text-xs font-medium text-white hover:bg-indigo-700"
+//     className="btn btn-primary btn-sm"
 //   >
 //     Download Certificate
 //   </button>
@@ -124,14 +124,14 @@
 //             r._id
 //           )
 //         }
-//         className="rounded-md bg-green-600 px-3 py-1.5 text-xs font-medium text-white hover:bg-green-700"
+//         className="btn btn-success btn-sm"
 //       >
 //         Give Feedback
 //       </button>
 //     )}
 
 //   {r.feedback && (
-//     <span className="rounded-md bg-green-100 px-3 py-1.5 text-xs font-medium text-green-700">
+//     <span className="rounded-md bg-success-soft px-3 py-1.5 text-xs font-medium text-success">
 //       Feedback Submitted ⭐
 //       {r.feedback.rating}
 //     </span>
@@ -139,23 +139,23 @@
 // </div>
                 
 //               </div>
-//               <div className="rounded-lg bg-slate-50 p-2 dark:bg-slate-900">
+//               <div className="rounded-lg bg-surface-2 p-2">
 //                 {r.qrPngDataUrl ? (
 //                   <img src={r.qrPngDataUrl} alt="QR" className="mx-auto h-28 w-28" />
 //                 ) : (
-//                   <div className="flex h-28 items-center justify-center text-xs text-slate-500">No QR</div>
+//                   <div className="flex h-28 items-center justify-center text-xs text-muted">No QR</div>
 //                 )}
 //               </div>
 //             </div>
 //           </div>
 //         ))}
 
-//         {!items.length && <p className="text-sm text-slate-600 dark:text-slate-300">No registrations yet.</p>}
+//         {!items.length && <p className="text-sm text-muted">No registrations yet.</p>}
 //       </div>
 //       {/* {selectedRegistration && (
 //   <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50">
 //     <div className="w-full max-w-md rounded-xl bg-white p-6">
-//       <h3 className="mb-4 text-lg font-bold">
+//       <h3 className="mb-4 text-lg">
 //         Rate Event
 //       </h3>
 
@@ -172,7 +172,7 @@
 //             )
 //           )
 //         }
-//         className="mb-4 w-full rounded border p-2"
+//         className="input mb-4 w-full"
 //       >
 //         {[1,2,3,4,5].map(
 //           (n) => (
@@ -194,7 +194,7 @@
 //             e.target.value
 //           )
 //         }
-//         className="mb-4 w-full rounded border p-2"
+//         className="input mb-4 w-full"
 //       />
 
 //       <div className="flex gap-2">
@@ -202,7 +202,7 @@
 //           onClick={
 //             submitFeedback
 //           }
-//           className="rounded bg-indigo-600 px-4 py-2 text-white"
+//           className="btn btn-primary"
 //         >
 //           Submit
 //         </button>
@@ -213,7 +213,7 @@
 //               null
 //             )
 //           }
-//           className="rounded border px-4 py-2"
+//           className="btn btn-ghost"
 //         >
 //           Cancel
 //         </button>
@@ -223,12 +223,12 @@
 // )} */}
 // {selectedRegistration && (
 //   <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4">
-//     <div className="w-full max-w-lg rounded-2xl bg-slate-900 border border-slate-700 p-6 shadow-2xl">
-//       <h2 className="mb-4 text-2xl font-bold text-white">
+//     <div className="w-full max-w-lg rounded-2xl bg-surface border border-line p-6 shadow-2xl">
+//       <h2 className="mb-4 text-2xl text-fg">
 //         Event Feedback
 //       </h2>
 
-//       <p className="mb-3 text-slate-300">
+//       <p className="mb-3 text-muted">
 //         Rate your experience
 //       </p>
 
@@ -251,7 +251,7 @@
 //       </div>
 
 //       {/* Feedback box */}
-//       <label className="mb-2 block text-sm font-medium text-slate-300">
+//       <label className="field-label mb-2">
 //         Share your feedback
 //       </label>
 
@@ -264,7 +264,7 @@
 //           )
 //         }
 //         placeholder="Tell us about your experience..."
-//         className="w-full rounded-xl border border-slate-600 bg-slate-800 p-4 text-white placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+//         className="input w-full"
 //       />
 
 //       <div className="mt-6 flex gap-3">
@@ -272,7 +272,7 @@
 //           onClick={
 //             submitFeedback
 //           }
-//           className="rounded-xl bg-indigo-600 px-5 py-3 font-semibold text-white hover:bg-indigo-700"
+//           className="btn btn-primary"
 //         >
 //           Submit Feedback
 //         </button>
@@ -283,7 +283,7 @@
 //               null
 //             )
 //           }
-//           className="rounded-xl border border-slate-600 px-5 py-3 text-slate-300 hover:bg-slate-800"
+//           className="btn btn-ghost text-muted"
 //         >
 //           Cancel
 //         </button>
@@ -296,7 +296,8 @@
 // }
 import { useEffect, useState } from "react";
 import toast from "react-hot-toast";
-import { api } from "../services/api";
+import { api, getErrorMessage } from "../services/api";
+import CertificateStatus from "../components/CertificateStatus";
 
 function downloadBlob(blob, filename) {
   const url =
@@ -378,11 +379,14 @@ export default function MyRegistrations() {
           res.data,
           `certificate-${registrationId}.pdf`
         );
+        load(); // refresh issued status
       } catch (err) {
+        // the error body is a Blob for file downloads
         toast.error(
-          err?.response?.data
-            ?.message ||
+          await getErrorMessage(
+            err,
             "Certificate not available yet"
+          )
         );
       }
     };
@@ -431,11 +435,11 @@ export default function MyRegistrations() {
     <div className="space-y-4">
       <div className="flex items-end justify-between">
         <div>
-          <h3 className="text-xl font-bold text-slate-900 dark:text-white">
+          <h3 className="page-title">
             My Registered Events
           </h3>
 
-          <p className="text-sm text-slate-600 dark:text-slate-300">
+          <p className="text-sm text-muted">
             QR code is
             generated after
             registration.
@@ -444,7 +448,7 @@ export default function MyRegistrations() {
 
         <button
           onClick={load}
-          className="rounded-md border border-slate-200 px-3 py-2 text-sm hover:bg-slate-50 dark:border-slate-800 dark:hover:bg-slate-900"
+          className="btn btn-ghost"
         >
           Refresh
         </button>
@@ -454,11 +458,11 @@ export default function MyRegistrations() {
         {items.map((r) => (
           <div
             key={r._id}
-            className="rounded-xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-950"
+            className="rounded-xl border border-line bg-surface p-4"
           >
             <div className="grid gap-4 md:grid-cols-[1fr_140px]">
               <div>
-                <p className="font-semibold text-slate-900 dark:text-white">
+                <p className="font-semibold text-fg">
                   {
                     r
                       .subevent
@@ -466,7 +470,7 @@ export default function MyRegistrations() {
                   }
                 </p>
 
-                <p className="text-sm text-slate-600 dark:text-slate-300">
+                <p className="text-sm text-muted">
                   {
                     r
                       .subevent
@@ -475,11 +479,18 @@ export default function MyRegistrations() {
                   }
                 </p>
 
-                <p className="mt-2 text-xs text-slate-500">
+                <p className="mt-2 text-xs text-muted">
                   Status:
                   {" "}
                   {r.status}
                 </p>
+
+                {/* Certificate & workshop test eligibility */}
+                <div className="mt-2">
+                  <CertificateStatus
+                    status={r.certificateStatus}
+                  />
+                </div>
 
                 <div className="mt-3 flex flex-wrap gap-2">
                   <button
@@ -488,7 +499,15 @@ export default function MyRegistrations() {
                         r._id
                       )
                     }
-                    className="rounded-md bg-indigo-600 px-3 py-1.5 text-xs font-medium text-white hover:bg-indigo-700"
+                    disabled={
+                      r.certificateStatus &&
+                      !r.certificateStatus.canDownload
+                    }
+                    title={
+                      r.certificateStatus?.reason ||
+                      ""
+                    }
+                    className="btn btn-primary btn-sm"
                   >
                     Download
                     Certificate
@@ -503,7 +522,7 @@ export default function MyRegistrations() {
                             r._id
                           )
                         }
-                        className="rounded-md bg-green-600 px-3 py-1.5 text-xs font-medium text-white hover:bg-green-700"
+                        className="btn btn-success btn-sm"
                       >
                         Give
                         Feedback
@@ -511,7 +530,7 @@ export default function MyRegistrations() {
                     )}
 
                   {r.feedback && (
-                    <span className="rounded-md bg-green-100 px-3 py-1.5 text-xs font-medium text-green-700">
+                    <span className="rounded-md bg-success-soft px-3 py-1.5 text-xs font-medium text-success">
                       Feedback
                       Submitted
                       ⭐
@@ -525,7 +544,7 @@ export default function MyRegistrations() {
                 </div>
               </div>
 
-              <div className="rounded-lg bg-slate-50 p-2 dark:bg-slate-900">
+              <div className="rounded-lg bg-surface-2 p-2">
                 {r.qrPngDataUrl ? (
                   <img
                     src={
@@ -535,7 +554,7 @@ export default function MyRegistrations() {
                     className="mx-auto h-28 w-28"
                   />
                 ) : (
-                  <div className="flex h-28 items-center justify-center text-xs text-slate-500">
+                  <div className="flex h-28 items-center justify-center text-xs text-muted">
                     No QR
                   </div>
                 )}
@@ -545,7 +564,7 @@ export default function MyRegistrations() {
         ))}
 
         {!items.length && (
-          <p className="text-sm text-slate-600 dark:text-slate-300">
+          <p className="text-sm text-muted">
             No
             registrations
             yet.
@@ -555,13 +574,13 @@ export default function MyRegistrations() {
 
       {selectedRegistration && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4">
-          <div className="w-full max-w-xl rounded-2xl border border-slate-700 bg-slate-900 p-6 shadow-2xl">
-            <h2 className="mb-4 text-2xl font-bold text-white">
+          <div className="w-full max-w-xl rounded-2xl border border-line bg-surface p-6 shadow-2xl">
+            <h2 className="mb-4 text-2xl text-fg">
               Event
               Feedback
             </h2>
 
-            <p className="mb-3 text-slate-300">
+            <p className="mb-3 text-muted">
               Rate your
               experience
             </p>
@@ -594,7 +613,7 @@ export default function MyRegistrations() {
             </div>
 
             {/* Feedback */}
-            <label className="mb-2 block text-sm font-medium text-slate-300">
+            <label className="field-label mb-2">
               Share your
               feedback
             </label>
@@ -612,7 +631,7 @@ export default function MyRegistrations() {
                 )
               }
               placeholder="Tell us about your experience..."
-              className="w-full rounded-xl border border-slate-600 bg-slate-800 p-4 text-white placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+              className="input w-full"
             />
 
             {/* Liked Most */}
@@ -631,7 +650,7 @@ export default function MyRegistrations() {
                     .value
                 )
               }
-              className="mt-4 w-full rounded-xl border border-slate-600 bg-slate-800 p-3 text-white placeholder:text-slate-400"
+              className="input mt-4 w-full"
             />
 
             {/* Suggestions */}
@@ -650,7 +669,7 @@ export default function MyRegistrations() {
                     .value
                 )
               }
-              className="mt-4 w-full rounded-xl border border-slate-600 bg-slate-800 p-4 text-white placeholder:text-slate-400"
+              className="input mt-4 w-full"
             />
 
             <div className="mt-6 flex gap-3">
@@ -658,7 +677,7 @@ export default function MyRegistrations() {
                 onClick={
                   submitFeedback
                 }
-                className="rounded-xl bg-indigo-600 px-5 py-3 font-semibold text-white hover:bg-indigo-700"
+                className="btn btn-primary"
               >
                 Submit
                 Feedback
@@ -668,7 +687,7 @@ export default function MyRegistrations() {
                 onClick={
                   resetForm
                 }
-                className="rounded-xl border border-slate-600 px-5 py-3 text-slate-300 hover:bg-slate-800"
+                className="btn btn-ghost text-muted"
               >
                 Cancel
               </button>

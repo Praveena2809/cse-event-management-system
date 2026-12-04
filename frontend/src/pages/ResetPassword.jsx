@@ -2,6 +2,8 @@ import { useMemo, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import toast from "react-hot-toast";
 import { api } from "../services/api";
+import AuthShell from "../components/ui/AuthShell";
+import PasswordInput from "../components/ui/PasswordInput";
 
 function useQuery() {
   const { search } = useLocation();
@@ -31,30 +33,31 @@ export default function ResetPassword() {
   };
 
   return (
-    <div className="mx-auto max-w-md rounded-2xl border border-slate-200 bg-white p-6 dark:border-slate-800 dark:bg-slate-950">
-      <h2 className="text-2xl font-bold text-slate-900 dark:text-white">Reset Password</h2>
-      <p className="mt-1 text-sm text-slate-600 dark:text-slate-300">Set a new password for {email || "your account"}.</p>
-
-      <form onSubmit={onSubmit} className="mt-6 space-y-4">
+    <AuthShell
+      windowTitle="reset.sys"
+      eyebrow="// Account recovery"
+      title="Reset password"
+      subtitle={`Set a new password for ${email || "your account"}.`}
+    >
+      <form onSubmit={onSubmit} className="space-y-5">
         <div>
-          <label className="text-sm font-medium">New Password</label>
-          <input
-            type="password"
+          <label htmlFor="rp-password" className="field-label">
+            New password
+          </label>
+          <PasswordInput
+            id="rp-password"
+            autoComplete="new-password"
+            placeholder="Minimum 6 characters"
             value={password}
             onChange={(e) => setPassword(e.target.value)}
-            className="mt-1 w-full rounded-md border border-slate-200 bg-white px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-indigo-500 dark:border-slate-800 dark:bg-slate-950"
             required
             minLength={6}
           />
         </div>
-        <button
-          disabled={loading}
-          className="w-full rounded-md bg-indigo-600 px-4 py-2 text-sm font-medium text-white hover:bg-indigo-700 disabled:opacity-60"
-        >
-          {loading ? "Updating..." : "Update Password"}
+        <button disabled={loading} className="btn btn-primary btn-lg w-full">
+          {loading ? "Updating…" : "Update password"}
         </button>
       </form>
-    </div>
+    </AuthShell>
   );
 }
-

@@ -33,12 +33,12 @@ export default function ApplyCoordinator() {
   return (
     <div className="space-y-4">
       <div>
-        <h3 className="text-xl font-bold text-slate-900 dark:text-white">Coordinator Application</h3>
-        <p className="text-sm text-slate-600 dark:text-slate-300">Apply to become an Event Coordinator.</p>
+        <h3 className="page-title">Coordinator Application</h3>
+        <p className="text-sm text-muted">Apply to become an Event Coordinator.</p>
       </div>
 
       {application && (
-        <div className="rounded-xl border border-slate-200 bg-slate-50 p-4 dark:border-slate-800 dark:bg-slate-900">
+        <div className="rounded-xl border border-line bg-surface-2 p-4">
           <p className="text-sm">
             Status:{" "}
             <span className="font-semibold">
@@ -46,37 +46,37 @@ export default function ApplyCoordinator() {
             </span>
           </p>
           {application.rejectionReason && (
-            <p className="mt-2 text-sm text-red-600">Reason: {application.rejectionReason}</p>
+            <p className="mt-2 text-sm text-danger">Reason: {application.rejectionReason}</p>
           )}
         </div>
       )}
 
       <form onSubmit={onSubmit} className="grid gap-4 md:grid-cols-2">
         <div>
-          <label className="text-sm font-medium">CGPA</label>
+          <label className="field-label">CGPA</label>
           <input
             value={form.cgpa}
             onChange={(e) => setForm((f) => ({ ...f, cgpa: e.target.value }))}
-            className="mt-1 w-full rounded-md border border-slate-200 bg-white px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-indigo-500 dark:border-slate-800 dark:bg-slate-950"
+            className="input mt-1 w-full"
             required
           />
         </div>
         <div className="md:col-span-2">
-          <label className="text-sm font-medium">Achievements</label>
+          <label className="field-label">Achievements</label>
           <textarea
             value={form.achievements}
             onChange={(e) => setForm((f) => ({ ...f, achievements: e.target.value }))}
-            className="mt-1 w-full rounded-md border border-slate-200 bg-white px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-indigo-500 dark:border-slate-800 dark:bg-slate-950"
+            className="input mt-1 w-full"
             rows={3}
             required
           />
         </div>
         <div className="md:col-span-2">
-          <label className="text-sm font-medium">Vision for event</label>
+          <label className="field-label">Vision for event</label>
           <textarea
             value={form.visionForEvent}
             onChange={(e) => setForm((f) => ({ ...f, visionForEvent: e.target.value }))}
-            className="mt-1 w-full rounded-md border border-slate-200 bg-white px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-indigo-500 dark:border-slate-800 dark:bg-slate-950"
+            className="input mt-1 w-full"
             rows={3}
             required
           />
@@ -84,7 +84,7 @@ export default function ApplyCoordinator() {
 
         <button
           disabled={loading}
-          className="md:col-span-2 rounded-md bg-indigo-600 px-4 py-2 text-sm font-medium text-white hover:bg-indigo-700 disabled:opacity-60"
+          className="btn btn-primary md:col-span-2"
         >
           {loading ? "Submitting..." : "Submit Application"}
         </button>

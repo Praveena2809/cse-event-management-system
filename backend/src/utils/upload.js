@@ -32,3 +32,17 @@ export const uploadToCloudinaryIfConfigured = async (localFilePath, folder = "cs
   return { url: result.secure_url, provider: "cloudinary" };
 };
 
+
+// Image-only uploads (PNG/JPEG), e.g. certificate backgrounds.
+export const imageUpload = multer({
+  storage,
+  limits: { fileSize: 5 * 1024 * 1024 },
+  fileFilter(req, file, cb) {
+    const okType = ["image/png", "image/jpeg"].includes(file.mimetype);
+    const okExt = /\.(png|jpe?g)$/i.test(file.originalname || "");
+    if (okType && okExt) return cb(null, true);
+    const err = new Error("Only PNG or JPG images are allowed");
+    err.statusCode = 400;
+    cb(err);
+  },
+});

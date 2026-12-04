@@ -12,3 +12,28 @@ api.interceptors.request.use((config) => {
   return config;
 });
 
+
+// Error message from an API error, including blob responses (file downloads)
+export const getErrorMessage = async (err, fallback = "Something went wrong") => {
+  const data = err?.response?.data;
+  if (typeof Blob !== "undefined" && data instanceof Blob) {
+    try {
+      return JSON.parse(await data.text()).message || fallback;
+    } catch {
+      return fallback;
+    }
+  }
+  return data?.message || fallback;
+};
+
+// Triggers a browser download for a Blob
+export const saveBlob = (blob, filename) => {
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  URL.revokeObjectURL(url);
+};

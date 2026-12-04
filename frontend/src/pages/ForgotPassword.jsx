@@ -1,6 +1,8 @@
 import { useState } from "react";
 import toast from "react-hot-toast";
 import { api } from "../services/api";
+import { Link } from "react-router-dom";
+import AuthShell from "../components/ui/AuthShell";
 
 export default function ForgotPassword() {
   const [email, setEmail] = useState("");
@@ -20,29 +22,37 @@ export default function ForgotPassword() {
   };
 
   return (
-    <div className="mx-auto max-w-md rounded-2xl border border-slate-200 bg-white p-6 dark:border-slate-800 dark:bg-slate-950">
-      <h2 className="text-2xl font-bold text-slate-900 dark:text-white">Forgot Password</h2>
-      <p className="mt-1 text-sm text-slate-600 dark:text-slate-300">We will email you a reset link.</p>
-
-      <form onSubmit={onSubmit} className="mt-6 space-y-4">
+    <AuthShell
+      windowTitle="recover.sys"
+      eyebrow="// Account recovery"
+      title="Forgot password"
+      subtitle="Enter your account email and we will send you a reset link."
+      footer={
+        <Link to="/login" className="link">
+          ← Back to login
+        </Link>
+      }
+    >
+      <form onSubmit={onSubmit} className="space-y-5">
         <div>
-          <label className="text-sm font-medium">Email</label>
+          <label htmlFor="fp-email" className="field-label">
+            Email
+          </label>
           <input
+            id="fp-email"
             type="email"
+            autoComplete="email"
+            placeholder="you@college.edu"
             value={email}
             onChange={(e) => setEmail(e.target.value)}
-            className="mt-1 w-full rounded-md border border-slate-200 bg-white px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-indigo-500 dark:border-slate-800 dark:bg-slate-950"
+            className="input"
             required
           />
         </div>
-        <button
-          disabled={loading}
-          className="w-full rounded-md bg-indigo-600 px-4 py-2 text-sm font-medium text-white hover:bg-indigo-700 disabled:opacity-60"
-        >
-          {loading ? "Sending..." : "Send Reset Link"}
+        <button disabled={loading} className="btn btn-primary btn-lg w-full">
+          {loading ? "Sending…" : "Send reset link"}
         </button>
       </form>
-    </div>
+    </AuthShell>
   );
 }
-

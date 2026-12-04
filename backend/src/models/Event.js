@@ -337,6 +337,13 @@ const eventSchema = new mongoose.Schema(
     reviewedAt: {
       type: Date,
     },
+
+    // Active custom certificate template version (null => default layout)
+    certificateTemplate: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "CertificateTemplate",
+      default: null,
+    },
   },
   { timestamps: true }
 );

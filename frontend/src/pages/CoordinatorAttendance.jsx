@@ -22,7 +22,7 @@ export default function CoordinatorAttendance() {
 
   return (
     <div className="space-y-6">
-      <h2 className="text-2xl font-bold">
+      <h2 className="page-title">
         Attendance Management
       </h2>
 
@@ -31,7 +31,7 @@ export default function CoordinatorAttendance() {
     key={event._id}
     className="rounded-xl border p-4"
   >
-    <h3 className="text-lg font-semibold">
+    <h3 className="text-lg">
       {event.name}
     </h3>
 
@@ -51,7 +51,7 @@ export default function CoordinatorAttendance() {
               {sub.name}
             </p>
 
-            {/* <p className="text-sm text-gray-500">
+            {/* <p className="text-sm text-muted">
               Sessions:
               {sub.totalSessions || 1}
             </p> */}
@@ -77,7 +77,7 @@ export default function CoordinatorAttendance() {
             }
           )
     }
-    className="rounded-md bg-indigo-600 px-3 py-2 text-white"
+    className="btn btn-primary"
   >
     Session {session}
   </button>

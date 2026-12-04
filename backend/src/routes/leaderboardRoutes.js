@@ -25,6 +25,7 @@ router.get(
   protect,
   requireRole(
     "coordinator",
+    "faculty",
     "hod"
   ),
   getCoordinatorLeaderboard

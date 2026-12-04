@@ -39,8 +39,8 @@ export default function Profile() {
   return (
     <div className="space-y-4">
       <div>
-        <h3 className="text-xl font-bold text-slate-900 dark:text-white">Profile</h3>
-        <p className="text-sm text-slate-600 dark:text-slate-300">Update your details.</p>
+        <h3 className="page-title">Profile</h3>
+        <p className="text-sm text-muted">Update your details.</p>
       </div>
 
       <form onSubmit={onSave} className="grid gap-4 md:grid-cols-2">
@@ -52,19 +52,19 @@ export default function Profile() {
           ["collegeName", "College Name (if external)"],
         ].map(([name, label]) => (
           <div key={name} className={name === "collegeName" ? "md:col-span-2" : ""}>
-            <label className="text-sm font-medium">{label}</label>
+            <label className="field-label">{label}</label>
             <input
               name={name}
               value={form[name]}
               onChange={onChange}
-              className="mt-1 w-full rounded-md border border-slate-200 bg-white px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-indigo-500 dark:border-slate-800 dark:bg-slate-950"
+              className="input mt-1 w-full"
             />
           </div>
         ))}
 
         <button
           disabled={saving}
-          className="md:col-span-2 rounded-md bg-indigo-600 px-4 py-2 text-sm font-medium text-white hover:bg-indigo-700 disabled:opacity-60"
+          className="btn btn-primary md:col-span-2"
         >
           {saving ? "Saving..." : "Save Changes"}
         </button>

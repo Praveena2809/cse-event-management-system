@@ -82,19 +82,19 @@ console.log(
     <div className="space-y-4">
       <div className="flex items-center justify-between">
         <div>
-          <h3 className="text-xl font-bold text-slate-900 dark:text-white">QR Attendance</h3>
-          <p className="text-sm text-green-600">
+          <h3 className="page-title">QR Attendance</h3>
+          <p className="text-sm text-success">
   Session: {sessionNumber}
 </p>
-          <p className="text-sm text-slate-600 dark:text-slate-300">Scan participant QR to mark attendance.</p>
+          <p className="text-sm text-muted">Scan participant QR to mark attendance.</p>
         </div>
         <div className="flex gap-2">
           {!running ? (
-            <button onClick={start} className="rounded-md bg-indigo-600 px-3 py-2 text-sm font-medium text-white hover:bg-indigo-700">
+            <button onClick={start} className="btn btn-primary">
               Start Scanner
             </button>
           ) : (
-            <button onClick={stop} className="rounded-md border border-slate-200 px-3 py-2 text-sm hover:bg-slate-50 dark:border-slate-800 dark:hover:bg-slate-900">
+            <button onClick={stop} className="btn btn-ghost">
               Stop
             </button>
           )}
@@ -102,18 +102,18 @@ console.log(
       </div>
 
       <div className="grid gap-4 md:grid-cols-2">
-        <div className="rounded-xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-950">
+        <div className="rounded-xl border border-line bg-surface p-4">
           <div id={regionId} />
         </div>
-        <div className="rounded-xl border border-slate-200 bg-slate-50 p-4 dark:border-slate-800 dark:bg-slate-900">
-          <p className="font-semibold text-slate-900 dark:text-white">Last scan</p>
+        <div className="rounded-xl border border-line bg-surface-2 p-4">
+          <p className="font-semibold text-fg">Last scan</p>
           {last ? (
-            <div className="mt-2 text-sm text-slate-700 dark:text-slate-200">
+            <div className="mt-2 text-sm text-fg-2">
               <p>Registration: {last._id}</p>
               <p>Status: {last.status}</p>
             </div>
           ) : (
-            <p className="mt-2 text-sm text-slate-600 dark:text-slate-300">No scans yet.</p>
+            <p className="mt-2 text-sm text-muted">No scans yet.</p>
           )}
         </div>
       </div>

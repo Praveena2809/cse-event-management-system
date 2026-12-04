@@ -59,6 +59,13 @@ const run = async () => {
     extra: { phone: "9000000002" },
   });
   await upsertUser({
+    name: "Sample Faculty",
+    email: "faculty@example.com",
+    role: "faculty",
+    password,
+    extra: { phone: "9000000005", department: "CSE" },
+  });
+  await upsertUser({
     name: "Sample HOD",
     email: "hod@example.com",
     role: "hod",
@@ -81,6 +88,7 @@ const run = async () => {
   console.log("Sample logins (password for all): Password123!");
   console.log("- participant@example.com (participant)");
   console.log("- coordinator@example.com (coordinator)");
+  console.log("- faculty@example.com (faculty)");
   console.log("- hod@example.com (hod)");
   console.log("- admin@example.com (admin)");
 

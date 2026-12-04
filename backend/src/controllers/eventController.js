@@ -10,6 +10,12 @@ import { Registration }
 import { User }
   from "../models/User.js";
   import { sendEmail } from "../utils/email.js";
+import { evaluateCertificateEligibility } from "../utils/certificateEligibility.js";
+import {
+  canManageEvent,
+  isValidId,
+  loadManagedSubevent,
+} from "../utils/eventAccess.js";
 
 import {
   eventApprovalTemplate,
@@ -40,8 +46,23 @@ export const listPublicEvents = asyncHandler(async (req, res) => {
     events: events.map((e) => ({ ...e, subevents: grouped[e._id] || [] })),
   });
 });
-export const getEventForEdit = async (req, res) => {
+export const getEventForEdit = asyncHandler(async (req, res) => {
+  if (!isValidId(req.params.id)) {
+    res.status(400);
+    throw new Error("Invalid event id");
+  }
+
   const event = await Event.findById(req.params.id);
+
+  if (!event) {
+    res.status(404);
+    throw new Error("Event not found");
+  }
+
+  if (!canManageEvent(req.user, event)) {
+    res.status(403);
+    throw new Error("You can only edit your own events");
+  }
 
   const subevents = await Subevent.find({
     event: req.params.id,
@@ -51,14 +72,32 @@ export const getEventForEdit = async (req, res) => {
     event,
     subevents,
   });
-};
+});
 export const resubmitEventProposal = async (req, res) => {
+  if (!isValidId(req.params.id)) {
+    return res
+      .status(400)
+      .json({ message: "Invalid event id" });
+  }
+
   const event = await Event.findById(req.params.id);
 
   if (!event) {
     return res
       .status(404)
       .json({ message: "Event not found" });
+  }
+
+  if (String(event.createdBy) !== String(req.user._id)) {
+    return res
+      .status(403)
+      .json({ message: "You can only resubmit your own events" });
+  }
+
+  if (!["revision_requested", "rejected"].includes(event.status)) {
+    return res.status(400).json({
+      message: "Only proposals with requested changes can be resubmitted",
+    });
   }
 
   event.status = "pending_review";
@@ -343,10 +382,24 @@ console.log(req.body);
       JSON.parse(req.body.subevents);
   
     for (const sub of parsedSubevents) {
-  
-      await Subevent.findByIdAndUpdate(
-        sub._id,
+
+      if (!isValidId(sub._id)) continue;
+
+      // Only subevents belonging to this event may be updated here.
+      // certificateSettings is merged field-by-field so that the workshop
+      // test configuration (managed separately) is never wiped.
+      const certificateSettingsUpdate = {};
+      if (sub.certificateSettings?.mode !== undefined)
+        certificateSettingsUpdate["certificateSettings.mode"] =
+          sub.certificateSettings.mode;
+      if (sub.certificateSettings?.minimumPercentage !== undefined)
+        certificateSettingsUpdate["certificateSettings.minimumPercentage"] =
+          sub.certificateSettings.minimumPercentage;
+
+      await Subevent.findOneAndUpdate(
+        { _id: sub._id, event: event._id },
         {
+          ...certificateSettingsUpdate,
           name: sub.name,
           description: sub.description,
           type: sub.type,
@@ -359,8 +412,6 @@ console.log(req.body);
           entryFee: sub.entryFee,
           totalSessions:
             sub.totalSessions,
-          certificateSettings:
-            sub.certificateSettings,
           eventManager:
             sub.eventManager,
           managerPhone:
@@ -374,16 +425,6 @@ console.log(req.body);
       );
     }
   
-    const checkSub =
-      await Subevent.findById(
-        parsedSubevents[0]._id
-      );
-  
-    console.log(
-      "UPDATED SUBEVENT:",
-      checkSub.name,
-      checkSub.prizePool
-    );
   }
 
   await event.save();
@@ -698,7 +739,7 @@ export const listPendingApprovals =
     })
         .populate(
           "createdBy",
-          "name email"
+          "name email role"
         )
         .sort({
           createdAt: -1,
@@ -990,7 +1031,11 @@ export const approveEvent = asyncHandler(async (req, res) => {
           item.subeventId
         );
 
-      if (!subevent)
+      // ignore unknown subevents or subevents of another event
+      if (
+        !subevent ||
+        String(subevent.event) !== String(event._id)
+      )
         continue;
 
       // APPROVE
@@ -1912,6 +1957,12 @@ export const updateWinners =
       const subeventId =
       req.params.id;
 
+      if (!isValidId(subeventId)) {
+        return res
+          .status(400)
+          .json({ message: "Invalid subevent id" });
+      }
+
         const subevent =
         await Subevent.findById(
           subeventId
@@ -1924,6 +1975,38 @@ export const updateWinners =
             message:
               "Subevent not found",
           });
+      }
+
+      const parentEvent =
+        await Event.findById(subevent.event);
+
+      if (
+        !canManageEvent(req.user, parentEvent) &&
+        String(subevent.createdBy) !== String(req.user._id)
+      ) {
+        return res.status(403).json({
+          message:
+            "You are not authorized to manage this event",
+        });
+      }
+
+      // Winner/runner must be registrations of this subevent
+      for (const regId of [
+        winnerRegistrationId,
+        runnerRegistrationId,
+      ].filter(Boolean)) {
+        const belongs =
+          isValidId(regId) &&
+          (await Registration.exists({
+            _id: regId,
+            subevent: subevent._id,
+          }));
+        if (!belongs) {
+          return res.status(400).json({
+            message:
+              "Selected participant is not registered for this subevent",
+          });
+        }
       }
 
       // Winner
@@ -1943,6 +2026,8 @@ export const updateWinners =
 
           await winnerRegistration.save();
 
+          // guests get no leaderboard points
+          if (winnerRegistration.participant)
           await User.findByIdAndUpdate(
             winnerRegistration.participant,
             {
@@ -1971,6 +2056,7 @@ export const updateWinners =
 
           await runnerRegistration.save();
 
+          if (runnerRegistration.participant)
           await User.findByIdAndUpdate(
             runnerRegistration.participant,
             {
@@ -2228,6 +2314,16 @@ export const deleteEvent =
         type = "all",
       } = req.query;
 
+      try {
+        await loadManagedSubevent(req, res, subeventId, {
+          allowAdmin: true,
+        });
+      } catch (err) {
+        return res.status(res.statusCode || 403).json({
+          message: err.message,
+        });
+      }
+
       const registrations =
         await Registration.find({
           subevent:
@@ -2292,7 +2388,18 @@ export const deleteEvent =
               registration: r._id,
             });
       
-          const row = {
+          const row = r.isGuest
+            ? {
+                Name: r.guest?.name || "",
+                Email: r.guest?.email || "",
+                RegisterNumber: "",
+                Department: "",
+                Year: "",
+                Type: "Guest",
+                College: r.guest?.collegeName || "",
+                Phone: r.guest?.phone || "",
+              }
+            : {
             Name:
               r.participant?.name || "",
       
@@ -2307,6 +2414,10 @@ export const deleteEvent =
       
             Year:
               r.participant?.year || "",
+
+            Type: "Student",
+            College: "",
+            Phone: "",
           };
       
           let attendedCount = 0;
@@ -2339,11 +2450,21 @@ export const deleteEvent =
           row["Attendance %"] =
             `${percentage}%`;
       
+          // Same rules as certificate downloads (attendance + workshop test)
+          const eligibility =
+            evaluateCertificateEligibility({
+              registration: r,
+              subevent,
+              attendanceCount: attendanceRecords.length,
+            });
+
+          if (eligibility.test.required) {
+            row["Test Marks"] =
+              eligibility.test.marks ?? "Pending";
+          }
+
           row["Certificate Eligible"] =
-            percentage >=
-            minimumPercentage
-              ? "Yes"
-              : "No";
+            eligibility.eligible ? "Yes" : "No";
       
           return row;
         })

@@ -6,6 +6,7 @@ import {
 import toast from "react-hot-toast";
 // import { api } from "../../services/api";
 import { api } from "../services/api";
+import { confirmDialog } from "../utils/confirm";
 
 export default function ManageEvents() {
   const [events, setEvents] =
@@ -41,9 +42,9 @@ export default function ManageEvents() {
   const deleteEvent =
     async (id) => {
       const ok =
-        window.confirm(
+        (await confirmDialog(
           "Delete this event?"
-        );
+        , { tone: "danger" }));
 
       if (!ok) return;
 
@@ -78,18 +79,18 @@ export default function ManageEvents() {
   return (
     <div className="space-y-5">
       <div>
-        <h1 className="text-2xl font-bold text-slate-900 dark:text-white">
+        <h1 className="page-title">
           Manage Events
         </h1>
 
-        <p className="text-slate-600 dark:text-slate-300">
+        <p className="text-muted">
           Edit or delete
           events
         </p>
       </div>
 
       {!events.length ? (
-        <div className="rounded-xl border border-dashed border-slate-300 p-8 text-center text-slate-500">
+        <div className="rounded-xl border border-dashed border-line-strong p-8 text-center text-muted">
           No events found
         </div>
       ) : (
@@ -100,23 +101,23 @@ export default function ManageEvents() {
                 key={
                   event._id
                 }
-                className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900"
+                className="rounded-xl border border-line bg-surface p-5 shadow-sm"
               >
                 <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
                   <div>
-                    <h3 className="text-xl font-semibold text-slate-900 dark:text-white">
+                    <h3 className="text-xl text-fg">
                       {
                         event.name
                       }
                     </h3>
 
-                    <p className="text-sm text-slate-600 dark:text-slate-300">
+                    <p className="text-sm text-muted">
                       {
                         event.description
                       }
                     </p>
 
-                    <p className="mt-2 text-sm text-slate-500">
+                    <p className="mt-2 text-sm text-muted">
                       Status:{" "}
                       {
                         event.status
@@ -130,7 +131,7 @@ export default function ManageEvents() {
                         window.location.href =
                           `/dashboard/admin/edit-event/${event._id}`
                       }
-                      className="rounded-md bg-indigo-600 px-4 py-2 text-white hover:bg-indigo-700"
+                      className="btn btn-primary"
                     >
                       Edit
                     </button>
@@ -141,7 +142,7 @@ export default function ManageEvents() {
                           event._id
                         )
                       }
-                      className="rounded-md bg-red-600 px-4 py-2 text-white hover:bg-red-700"
+                      className="btn btn-danger"
                     >
                       Delete
                     </button>
@@ -151,7 +152,7 @@ export default function ManageEvents() {
     onClick={() =>
       deleteEvent(event._id)
     }
-    className="rounded-lg bg-red-600 px-4 py-2 text-sm font-medium text-white transition hover:bg-red-700"
+    className="btn btn-danger"
   >
     Delete Event
   </button>

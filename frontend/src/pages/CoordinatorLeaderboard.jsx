@@ -63,13 +63,13 @@ export default function CoordinatorLeaderboard() {
     <div className="space-y-6 p-6">
 
       <div>
-        <h1 className="text-3xl font-bold">
+        <h1 className="page-title">
           🏆 Coordinator Leaderboard
         </h1>
         <div className="grid gap-4 md:grid-cols-4">
 
 <div className="rounded-xl border p-4">
-<h3 className="text-sm text-slate-500">
+<h3 className="text-sm text-muted">
 🏆 Top Coordinator
 </h3>
 
@@ -83,7 +83,7 @@ export default function CoordinatorLeaderboard() {
 </div>
 
 <div className="rounded-xl border p-4">
-<h3 className="text-sm text-slate-500">
+<h3 className="text-sm text-muted">
 👥 Coordinators
 </h3>
 
@@ -93,7 +93,7 @@ export default function CoordinatorLeaderboard() {
 </div>
 
 <div className="rounded-xl border p-4">
-<h3 className="text-sm text-slate-500">
+<h3 className="text-sm text-muted">
 ⭐ Average Rating
 </h3>
 
@@ -103,7 +103,7 @@ export default function CoordinatorLeaderboard() {
 </div>
 
 <div className="rounded-xl border p-4">
-<h3 className="text-sm text-slate-500">
+<h3 className="text-sm text-muted">
 🎯 Avg Attendance
 </h3>
 
@@ -114,7 +114,7 @@ export default function CoordinatorLeaderboard() {
 
 </div>
 
-        <p className="mt-1 text-slate-500">
+        <p className="mt-1 text-muted">
           Rankings are calculated using event performance,
           registrations, attendance and participant feedback.
         </p>
@@ -128,11 +128,11 @@ value={search}
 onChange={(e)=>
 setSearch(e.target.value)
 }
-className="w-full rounded-lg border p-3"
+className="input w-full"
 />
         <table className="min-w-full">
 
-          <thead className="bg-slate-100 dark:bg-slate-900">
+          <thead className="bg-surface-2">
 
             <tr>
 
@@ -195,7 +195,7 @@ className="w-full rounded-lg border p-3"
     <tr
     key={c.coordinatorId}
     onClick={() => setSelectedCoordinator(c)}
-    className="cursor-pointer border-t hover:bg-slate-50 dark:hover:bg-slate-900"
+    className="cursor-pointer border-t hover:bg-surface-2"
   >
 
                 <td className="p-3 font-bold">
@@ -216,7 +216,7 @@ className="w-full rounded-lg border p-3"
                     {c.name}
                   </div>
 
-                  <div className="text-sm text-slate-500">
+                  <div className="text-sm text-muted">
                     {c.email}
                   </div>
 
@@ -228,10 +228,10 @@ className="w-full rounded-lg border p-3"
   {c.score}
 </div>
 
-<div className="mt-2 h-2 rounded-full bg-slate-300">
+<div className="mt-2 h-2 rounded-full bg-surface-3">
 
   <div
-    className="h-2 rounded-full bg-green-500"
+    className="h-2 rounded-full bg-success"
     style={{
       width: `${Math.min(c.score / 10, 100)}%`,
     }}
@@ -243,17 +243,16 @@ className="w-full rounded-lg border p-3"
 
                 <td className="p-3 text-center">
   <span
-    className={`rounded-full px-3 py-1 text-sm font-semibold text-white
-    ${
+    className={`badge ${
       c.level.includes("Elite")
-        ? "bg-purple-600"
+        ? "badge-solid"
         : c.level.includes("Gold")
-        ? "bg-yellow-500"
+        ? "badge-accent"
         : c.level.includes("Silver")
-        ? "bg-gray-500"
+        ? ""
         : c.level.includes("Bronze")
-        ? "bg-orange-500"
-        : "bg-blue-500"
+        ? "badge-warn"
+        : ""
     }`}
   >
     {c.level}
@@ -281,18 +280,18 @@ className="w-full rounded-lg border p-3"
 
 <p>{c.attendanceRate}%</p>
 
-<div className="mt-2 h-2 rounded-full bg-slate-300">
+<div className="mt-2 h-2 rounded-full bg-surface-3">
 
   <div
     className={`h-2 rounded-full
     ${
       c.attendanceRate >= 90
-        ? "bg-green-500"
+        ? "bg-success"
         : c.attendanceRate >= 75
-        ? "bg-blue-500"
+        ? "bg-accent"
         : c.attendanceRate >= 60
-        ? "bg-yellow-500"
-        : "bg-red-500"
+        ? "bg-warn"
+        : "bg-danger"
     }`}
     style={{
       width: `${c.attendanceRate}%`,
@@ -315,7 +314,7 @@ className="w-full rounded-lg border p-3"
                     {c.badges.map((badge) => (
                       <span
                         key={badge}
-                        className="rounded-full bg-yellow-100 px-2 py-1 text-xs"
+                        className="badge badge-warn"
                       >
                         {badge}
                       </span>
@@ -338,9 +337,9 @@ className="w-full rounded-lg border p-3"
 
 <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50">
 
-<div className="w-[650px] rounded-xl bg-white p-6 dark:bg-slate-900">
+<div className="w-[650px] rounded-xl bg-surface p-6">
 
-<h2 className="text-2xl font-bold">
+<h2 className="text-2xl">
 
 Coordinator Performance
 
@@ -378,7 +377,7 @@ Coordinator Performance
 
 <div className="mt-6">
 
-<h3 className="font-semibold">
+<h3 className="">
 
 Badges
 
@@ -390,7 +389,7 @@ Badges
 
 <span
 key={badge}
-className="rounded-full bg-yellow-100 px-3 py-1 text-sm"
+className="rounded-full bg-warn-soft px-3 py-1 text-sm"
 >
 
 {badge}
@@ -407,7 +406,7 @@ className="rounded-full bg-yellow-100 px-3 py-1 text-sm"
 
 onClick={() => setSelectedCoordinator(null)}
 
-className="mt-6 rounded-lg bg-red-600 px-5 py-2 text-white"
+className="btn btn-danger mt-6"
 
 >
 

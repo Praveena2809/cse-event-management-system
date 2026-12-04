@@ -18,7 +18,8 @@ Full-stack MERN application for a Computer Science & Engineering Department Even
 ## Roles
 
 - `participant`
-- `coordinator`
+- `coordinator` (student coordinator, approved through a coordinator application)
+- `faculty` (coordinator privileges by default; accounts are created by the admin; no application needed)
 - `hod`
 - `admin`
 
@@ -135,6 +136,30 @@ backend/
 - Create users (hod/admin/coordinator) and email temporary credentials (SMTP required)
 - Manage users and roles
 - Manage venues
+
+---
+
+### Faculty proposals, guests, certificates and announcements
+
+- **Faculty**: log in at `/login/faculty` and use the coordinator dashboard. "Propose Event" sends the proposal to the HOD (`pending_review`); the HOD can approve, reject or request changes; the faculty member edits and resubmits. Only approved events are public.
+- **Guest registration** (students of other colleges): enabled per sub-event from *My Events → Guest registration*, with an opening/closing window and optional extra questions. Free sub-events only. Guests get a confirmation email with their QR code and a private access link (`/guest/access?token=…`) for their registration, event announcements and certificate. No `User` account is created.
+- **Guest data retention**: guest email, phone, extra answers, QR image and access link are anonymised `GUEST_DATA_RETENTION_DAYS` (default **180**) days after the sub-event ends (daily job, see `backend/src/utils/guestRetention.js`). Name, college, attendance, test marks and issued certificates are kept so certificates stay verifiable. Nothing is deleted outright.
+- **Certificate templates**: *Certificate Templates* in the coordinator dashboard. Upload a PNG/JPG background, drag the text placeholders (`{participantName}`, `{eventName}`, `{subeventName}`, `{certificateType}`, `{position}`, `{date}`, `{certificateId}`) and the verification QR, then preview the real PDF before saving. Each save creates a new version; issued certificates keep the version they were issued with. Without a custom template the default certificate is used.
+- **Workshop tests**: *My Events → Test & results* on a workshop. With no test, the attendance rules decide certificates. With a test, participants must also reach the pass mark, and pending results block new certificates. Already-issued certificates stay valid.
+- **Announcements**: four audiences. *Event* (registered participants of an event or sub-event, including guests by email, plus its managers), *General* (all logged-in users), *Faculty & coordinators*, and *Faculty only*. Coordinators and faculty can post event announcements for events they manage; the HOD can post all four. Visibility is enforced by the backend.
+
+### Database note
+
+Guest registrations need the `registrations` unique index changed to partial indexes. The API does this automatically at startup (idempotent, no data is deleted). You can also run `npm run migrate:registration-indexes` in `backend`.
+
+### Tests (backend)
+
+The integration tests run the real API against throwaway databases named `cse_events_test_*`, which are dropped at the start of each suite. Never point them at production.
+
+```bash
+cd backend
+TEST_MONGO_URI=mongodb://127.0.0.1:27017 npm test
+```
 
 ---
 

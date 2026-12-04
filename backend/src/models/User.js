@@ -463,9 +463,12 @@
 import mongoose from "mongoose";
 import bcrypt from "bcryptjs";
 
-const roles = [
+export const roles = [
   "participant",
   "coordinator",
+  // Faculty members automatically have coordinator privileges
+  // (no coordinator application needed).
+  "faculty",
   "hod",
   "admin",
 ];

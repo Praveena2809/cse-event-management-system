@@ -1,18 +1,4 @@
-// import DashboardLayout from "../layouts/DashboardLayout";
-
-// export default function AdminDashboard() {
-//   return (
-//     <DashboardLayout
-//       title="System Admin"
-//       links={[
-//         { to: "/dashboard/admin", label: "Overview", end: true },
-//         { to: "/dashboard/admin/users", label: "Manage Users" },
-//         { to: "/dashboard/admin/venues", label: "Manage Venues" },
-//       ]}
-//     />
-//   );
-// }
-
+import { BuildingOffice2Icon, RectangleStackIcon, Squares2X2Icon, UsersIcon } from "@heroicons/react/24/outline";
 import DashboardLayout from "../layouts/DashboardLayout";
 
 export default function AdminDashboard() {
@@ -20,31 +6,11 @@ export default function AdminDashboard() {
     <DashboardLayout
       title="System Admin"
       links={[
-        {
-          to: "/dashboard/admin",
-          label: "Overview",
-          end: true,
-        },
-
-        {
-          to: "/dashboard/admin/users",
-          label: "Manage Users",
-        },
-
-        {
-          to: "/dashboard/admin/venues",
-          label: "Manage Venues",
-        },
-
-        // NEW
-        {
-          to: "/dashboard/admin/manage-events",
-          label: "Manage Events",
-        },
+        { to: "/dashboard/admin", label: "Overview", end: true, icon: Squares2X2Icon, section: "System" },
+        { to: "/dashboard/admin/users", label: "Manage Users", icon: UsersIcon, section: "System" },
+        { to: "/dashboard/admin/venues", label: "Manage Venues", icon: BuildingOffice2Icon, section: "System" },
+        { to: "/dashboard/admin/manage-events", label: "Manage Events", icon: RectangleStackIcon, section: "System" },
       ]}
     />
   );
 }
-
-
-

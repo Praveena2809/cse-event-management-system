@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import toast from "react-hot-toast";
 import { api } from "../services/api";
 import { useNavigate } from "react-router-dom";
+import SubeventManagement from "../components/SubeventManagement";
 
 export default function MyEvents() {
   const [events, setEvents] = useState([]);
@@ -490,12 +491,12 @@ certificateSettings: {
     <div className="space-y-4">
       <div className="flex items-end justify-between">
         <div>
-          <h3 className="text-xl font-bold text-slate-900 dark:text-white">My Events</h3>
-          <p className="text-sm text-slate-600 dark:text-slate-300">Pending / approved / rejected events.</p>
+          <h3 className="page-title">My Events</h3>
+          <p className="text-sm text-muted">Pending / approved / rejected events.</p>
         </div>
         <button
           onClick={load}
-          className="rounded-md border border-slate-200 px-3 py-2 text-sm hover:bg-slate-50 dark:border-slate-800 dark:hover:bg-slate-900"
+          className="btn btn-ghost"
         >
           Refresh
         </button>
@@ -503,19 +504,19 @@ certificateSettings: {
 
       {/* <div className="space-y-3">
         {events.map((e) => (
-          <div key={e._id} className="rounded-xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-950">
+          <div key={e._id} className="rounded-xl border border-line bg-surface p-4">
             <div className="flex flex-col gap-3 md:flex-row md:items-start md:justify-between">
               <div>
-                <p className="font-semibold text-slate-900 dark:text-white">{e.name}</p>
-                <p className="text-sm text-slate-600 dark:text-slate-300">{e.description}</p>
-                <p className="mt-2 text-xs text-slate-500">
+                <p className="font-semibold text-fg">{e.name}</p>
+                <p className="text-sm text-muted">{e.description}</p>
+                <p className="mt-2 text-xs text-muted">
                   Status: <span className="font-semibold">{e.status}</span>
                   {e.rejectionReason ? ` • Reason: ${e.rejectionReason}` : ""}
                 </p>
               </div>
               <button
                 onClick={() => setCreatingFor(e._id)}
-                className="rounded-md bg-indigo-600 px-3 py-2 text-sm font-medium text-white hover:bg-indigo-700"
+                className="btn btn-primary"
               >
                 Add Subevent
               </button>
@@ -523,27 +524,27 @@ certificateSettings: {
           </div>
         ))}
 
-        {!events.length && <p className="text-sm text-slate-600 dark:text-slate-300">No events created yet.</p>}
+        {!events.length && <p className="text-sm text-muted">No events created yet.</p>}
       </div> */}
       <div className="space-y-3">
   {events.map((e) => (
     <div
       key={e._id}
-      className="rounded-xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-950"
+      className="rounded-xl border border-line bg-surface p-4"
     >
       <div className="flex flex-col gap-4 md:flex-row md:items-start md:justify-between">
 
 {/* Left Side */}
 <div>
-  <p className="font-semibold text-slate-900 dark:text-white">
+  <p className="font-semibold text-fg">
     {e.name}
   </p>
 
-  <p className="text-sm text-slate-600 dark:text-slate-300">
+  <p className="text-sm text-muted">
     {e.description}
   </p>
 
-  <p className="mt-2 text-xs text-slate-500">
+  <p className="mt-2 text-xs text-muted">
     Status:
     <span className="ml-1 font-semibold">
       {e.status}
@@ -554,12 +555,12 @@ certificateSettings: {
       : ""}
   </p>
   {e.hodFeedback && (
-  <div className="mt-3 rounded-md border border-yellow-500 bg-yellow-950/20 p-3">
-    <p className="font-semibold text-yellow-400">
+  <div className="mt-3 rounded-md border border-warn/40 bg-warn-soft p-3">
+    <p className="font-semibold text-warn">
       HOD Feedback
     </p>
 
-    <p className="text-sm text-slate-300">
+    <p className="text-sm text-muted">
       {
         e.hodFeedback
       }
@@ -569,10 +570,10 @@ certificateSettings: {
 
   <div className="mt-3">
   <span
-    className={`inline-flex items-center rounded-md px-3 py-1 text-sm font-medium text-white whitespace-nowrap ${
+    className={`badge ${
       e.attendanceEnabled
-        ? "bg-green-600"
-        : "bg-red-600"
+        ? "badge-success"
+        : "badge-danger"
     }`}
   >
     {e.attendanceEnabled
@@ -594,7 +595,7 @@ certificateSettings: {
       `/dashboard/coordinator/edit-event/${e._id}`
     )
   }
-  className="rounded-md bg-yellow-500 px-4 py-2 text-sm font-medium text-white"
+  className="btn btn-warn"
 >
   Edit & Resubmit Event
 </button>
@@ -608,7 +609,7 @@ certificateSettings: {
             e._id
           )
         }
-        className="rounded-md bg-indigo-600 px-4 py-2 text-sm font-medium text-white hover:bg-indigo-700"
+        className="btn btn-primary"
       >
         Add Subevent
       </button>
@@ -622,7 +623,7 @@ certificateSettings: {
         disabled={
           e.attendanceEnabled
         }
-        className="rounded-md bg-green-600 px-4 py-2 text-sm font-medium text-white hover:bg-green-700 disabled:opacity-50"
+        className="btn btn-success"
       >
         Open Attendance
       </button>
@@ -636,7 +637,7 @@ certificateSettings: {
         disabled={
           !e.attendanceEnabled
         }
-        className="rounded-md bg-red-600 px-4 py-2 text-sm font-medium text-white hover:bg-red-700 disabled:opacity-50"
+        className="btn btn-danger"
       >
         Close Attendance
       </button>
@@ -647,7 +648,7 @@ certificateSettings: {
             e._id
           )
         }
-        className="rounded-md bg-red-700 px-4 py-2 text-sm font-medium text-white hover:bg-red-800"
+        className="btn btn-danger"
       >
         Request Cancel
       </button>
@@ -658,7 +659,7 @@ certificateSettings: {
             e
           )
         }
-        className="rounded-md bg-yellow-600 px-4 py-2 text-sm font-medium text-white hover:bg-yellow-700"
+        className="btn btn-warn"
       >
         Request Reschedule
       </button>
@@ -667,7 +668,7 @@ certificateSettings: {
 
   {e.status ===
     "cancel_requested" && (
-    <div className="rounded-md bg-orange-100 px-4 py-2 text-sm font-medium text-orange-700">
+    <div className="rounded-md bg-warn-soft px-4 py-2 text-sm font-medium text-warn">
       Cancellation Request Sent to HOD
     </div>
     
@@ -675,14 +676,14 @@ certificateSettings: {
 
   {e.status ===
     "reschedule_requested" && (
-    <div className="rounded-md bg-yellow-100 px-4 py-2 text-sm font-medium text-yellow-700">
+    <div className="rounded-md bg-warn-soft px-4 py-2 text-sm font-medium text-warn">
       Reschedule Request Sent to HOD
     </div>
   )}
 
   {e.status ===
     "cancelled" && (
-    <div className="rounded-md bg-red-100 px-4 py-2 text-sm font-medium text-red-700">
+    <div className="rounded-md bg-danger-soft px-4 py-2 text-sm font-medium text-danger">
       Event Cancelled
     </div>
   )}
@@ -698,7 +699,7 @@ certificateSettings: {
           name: ev.target.value,
         })
       }
-      className="rounded border p-2"
+      className="input"
     />
 
     <textarea
@@ -712,7 +713,7 @@ certificateSettings: {
             ev.target.value,
         })
       }
-      className="rounded border p-2"
+      className="input"
     />
 
     <input
@@ -726,12 +727,12 @@ certificateSettings: {
             ev.target.value,
         })
       }
-      className="rounded border p-2"
+      className="input"
     />
 
     <button
       onClick={resubmitEvent}
-      className="rounded bg-yellow-500 px-4 py-2 text-white"
+      className="btn btn-warn"
     >
       Resubmit Event
     </button>
@@ -740,32 +741,32 @@ certificateSettings: {
       </div>
       {creatingFor ===
   e._id && (
-        <div className="rounded-2xl border border-slate-200 bg-slate-50 p-5 dark:border-slate-800 dark:bg-slate-900">
+        <div className="rounded-2xl border border-line bg-surface-2 p-5">
           <div className="flex items-center justify-between">
-            <p className="font-semibold text-slate-900 dark:text-white">Create Subevent</p>
-            <button className="text-sm text-slate-600 hover:underline dark:text-slate-300" onClick={() => setCreatingFor(null)}>
+            <p className="font-semibold text-fg">Create Subevent</p>
+            <button className="text-sm text-muted hover:underline" onClick={() => setCreatingFor(null)}>
               Close
             </button>
           </div>
 
           <form onSubmit={onCreateSubevent} className="mt-4 grid gap-4 md:grid-cols-2">
             <div>
-              <label className="text-sm font-medium">Type</label>
+              <label className="field-label">Type</label>
               <select
                 value={subForm.type}
                 onChange={(e) => setSubForm((f) => ({ ...f, type: e.target.value }))}
-                className="mt-1 w-full rounded-md border border-slate-200 bg-white px-3 py-2 text-sm dark:border-slate-800 dark:bg-slate-950"
+                className="input mt-1 w-full"
               >
                 <option value="workshop">Workshop</option>
                 <option value="competitive">Competitive</option>
               </select>
             </div>
             <div>
-              <label className="text-sm font-medium">Venue</label>
+              <label className="field-label">Venue</label>
               <select
                 value={subForm.venue}
                 onChange={(e) => setSubForm((f) => ({ ...f, venue: e.target.value }))}
-                className="mt-1 w-full rounded-md border border-slate-200 bg-white px-3 py-2 text-sm dark:border-slate-800 dark:bg-slate-950"
+                className="input mt-1 w-full"
               >
                 <option value="">Select venue</option>
                 {venues.map((v) => (
@@ -777,43 +778,43 @@ certificateSettings: {
             </div>
 
             <div className="md:col-span-2">
-              <label className="text-sm font-medium">Subevent Name</label>
+              <label className="field-label">Subevent Name</label>
               <input
                 value={subForm.name}
                 onChange={(e) => setSubForm((f) => ({ ...f, name: e.target.value }))}
-                className="mt-1 w-full rounded-md border border-slate-200 bg-white px-3 py-2 text-sm dark:border-slate-800 dark:bg-slate-950"
+                className="input mt-1 w-full"
                 required
               />
             </div>
             <div className="md:col-span-2">
-              <label className="text-sm font-medium">Description</label>
+              <label className="field-label">Description</label>
               <textarea
                 value={subForm.description}
                 onChange={(e) => setSubForm((f) => ({ ...f, description: e.target.value }))}
                 rows={3}
-                className="mt-1 w-full rounded-md border border-slate-200 bg-white px-3 py-2 text-sm dark:border-slate-800 dark:bg-slate-950"
+                className="input mt-1 w-full"
                 required
               />
             </div>
             <div>
-              <label className="text-sm font-medium">Start</label>
+              <label className="field-label">Start</label>
               <input
                 type="datetime-local"
                 value={subForm.startAt}
                 onChange={(e) => setSubForm((f) => ({ ...f, startAt: e.target.value }))}
                 onBlur={checkAvailability}
-                className="mt-1 w-full rounded-md border border-slate-200 bg-white px-3 py-2 text-sm dark:border-slate-800 dark:bg-slate-950"
+                className="input mt-1 w-full"
                 required
               />
             </div>
             <div>
-              <label className="text-sm font-medium">End</label>
+              <label className="field-label">End</label>
               <input
                 type="datetime-local"
                 value={subForm.endAt}
                 onChange={(e) => setSubForm((f) => ({ ...f, endAt: e.target.value }))}
                 onBlur={checkAvailability}
-                className="mt-1 w-full rounded-md border border-slate-200 bg-white px-3 py-2 text-sm dark:border-slate-800 dark:bg-slate-950"
+                className="input mt-1 w-full"
                 required
               />
             </div>
@@ -823,28 +824,28 @@ certificateSettings: {
                 type="button"
                 // onClick={checkAvailability}
                 onClick={() => {}}
-                className="rounded-md border border-slate-200 bg-white px-3 py-2 text-sm hover:bg-slate-50 dark:border-slate-800 dark:bg-slate-950 dark:hover:bg-slate-900"
+                className="btn btn-ghost"
               >
                 Check venue availability
               </button>
               {availability?.conflicts?.length ? (
-                <p className="mt-2 text-sm text-red-600">
+                <p className="mt-2 text-sm text-danger">
                   Conflict! This slot is already booked. Try another venue/time.
                 </p>
               ) : availability && !availability.error ? (
-                <p className="mt-2 text-sm text-emerald-600">No conflicts for selected venue.</p>
+                <p className="mt-2 text-sm text-success">No conflicts for selected venue.</p>
               ) : null}
               {availability?.suggestedAlternateVenues?.length ? (
-                <p className="mt-1 text-xs text-slate-600 dark:text-slate-300">
+                <p className="mt-1 text-xs text-muted">
                   Suggested alternate venues: {availability.suggestedAlternateVenues.map((v) => v.name).join(", ")}
                 </p>
               ) : null}
-              {availability?.error ? <p className="mt-2 text-sm text-red-600">{availability.error}</p> : null}
+              {availability?.error ? <p className="mt-2 text-sm text-danger">{availability.error}</p> : null}
             </div>
 
             <div>
             <div>
-  <label className="text-sm font-medium">
+  <label className="field-label">
     Eligibility
   </label>
 
@@ -892,56 +893,56 @@ certificateSettings: {
 </div>
             </div>
             <div>
-              <label className="text-sm font-medium">Max participants</label>
+              <label className="field-label">Max participants</label>
               <input
                 value={subForm.maxParticipants}
                 onChange={(e) => setSubForm((f) => ({ ...f, maxParticipants: e.target.value }))}
-                className="mt-1 w-full rounded-md border border-slate-200 bg-white px-3 py-2 text-sm dark:border-slate-800 dark:bg-slate-950"
+                className="input mt-1 w-full"
               />
             </div>
             <div>
-              <label className="text-sm font-medium">Entry fee (₹)</label>
+              <label className="field-label">Entry fee (₹)</label>
               <input
                 value={subForm.entryFee}
                 onChange={(e) => setSubForm((f) => ({ ...f, entryFee: e.target.value }))}
-                className="mt-1 w-full rounded-md border border-slate-200 bg-white px-3 py-2 text-sm dark:border-slate-800 dark:bg-slate-950"
+                className="input mt-1 w-full"
               />
             </div>
             <div>
-              <label className="text-sm font-medium">Poster</label>
+              <label className="field-label">Poster</label>
               <input
                 type="file"
                 accept="image/*"
                 onChange={(e) => setSubPoster(e.target.files?.[0] || null)}
-                className="mt-1 w-full rounded-md border border-slate-200 bg-white px-3 py-2 text-sm dark:border-slate-800 dark:bg-slate-950"
+                className="mt-1 w-full rounded-md border border-line bg-surface px-3 py-2 text-sm"
               />
             </div>
             <div>
-              <label className="text-sm font-medium">Event manager</label>
+              <label className="field-label">Event manager</label>
               <input
                 value={subForm.eventManager}
                 onChange={(e) => setSubForm((f) => ({ ...f, eventManager: e.target.value }))}
-                className="mt-1 w-full rounded-md border border-slate-200 bg-white px-3 py-2 text-sm dark:border-slate-800 dark:bg-slate-950"
+                className="input mt-1 w-full"
               />
             </div>
             <div>
-              <label className="text-sm font-medium">Manager phone</label>
+              <label className="field-label">Manager phone</label>
               <input
                 value={subForm.managerPhone}
                 onChange={(e) => setSubForm((f) => ({ ...f, managerPhone: e.target.value }))}
-                className="mt-1 w-full rounded-md border border-slate-200 bg-white px-3 py-2 text-sm dark:border-slate-800 dark:bg-slate-950"
+                className="input mt-1 w-full"
               />
             </div>
             <div className="md:col-span-2">
-              <label className="text-sm font-medium">Prize pool</label>
+              <label className="field-label">Prize pool</label>
               <input
                 value={subForm.prizePool}
                 onChange={(e) => setSubForm((f) => ({ ...f, prizePool: e.target.value }))}
-                className="mt-1 w-full rounded-md border border-slate-200 bg-white px-3 py-2 text-sm dark:border-slate-800 dark:bg-slate-950"
+                className="input mt-1 w-full"
               />
             </div>
             <div>
-  <label className="text-sm font-medium">
+  <label className="field-label">
     Number of Sessions
   </label>
 
@@ -955,12 +956,12 @@ certificateSettings: {
         totalSessions: e.target.value,
       }))
     }
-    className="mt-1 w-full rounded-md border border-slate-200 bg-white px-3 py-2 text-sm dark:border-slate-800 dark:bg-slate-950"
+    className="input mt-1 w-full"
   />
 </div>
 
 <div>
-  <label className="text-sm font-medium">
+  <label className="field-label">
     Certificate Rule
   </label>
 
@@ -975,7 +976,7 @@ certificateSettings: {
         },
       }))
     }
-    className="mt-1 w-full rounded-md border border-slate-200 bg-white px-3 py-2 text-sm dark:border-slate-800 dark:bg-slate-950"
+    className="input mt-1 w-full"
   >
     <option value="attendance_once">
       One Attendance Required
@@ -990,7 +991,7 @@ certificateSettings: {
 {subForm.certificateSettings.mode ===
   "attendance_percentage" && (
   <div>
-    <label className="text-sm font-medium">
+    <label className="field-label">
       Minimum Attendance %
     </label>
 
@@ -1012,13 +1013,13 @@ certificateSettings: {
           },
         }))
       }
-      className="mt-1 w-full rounded-md border border-slate-200 bg-white px-3 py-2 text-sm dark:border-slate-800 dark:bg-slate-950"
+      className="input mt-1 w-full"
     />
   </div>
 )}
 /////
             <button
-              className="md:col-span-2 rounded-md bg-indigo-600 px-4 py-2 text-sm font-medium text-white hover:bg-indigo-700"
+              className="btn btn-primary md:col-span-2"
             >
               Create Subevent
             </button>
@@ -1031,32 +1032,32 @@ certificateSettings: {
           (sub) => (
             <div
               key={sub._id}
-              className="rounded-lg border border-slate-200 bg-slate-50 p-4 dark:border-slate-700 dark:bg-slate-900"
+              className="rounded-lg border border-line bg-surface-2 p-4"
             >
-              <p className="font-medium text-slate-900 dark:text-white">
+              <p className="font-medium text-fg">
                 {sub.name}
               </p>
 
-              {/* <p className="text-sm text-slate-500">
+              {/* <p className="text-sm text-muted">
                 {sub.type} •{" "}
                 {sub.status}
               </p>
                */}
-               <p className="text-sm text-slate-500">
+               <p className="text-sm text-muted">
   {sub.type} •{" "}
 
   <span
     className={`font-semibold ${
       sub.status ===
       "approved"
-        ? "text-green-500"
+        ? "text-success"
         : sub.status ===
           "revision_requested"
-        ? "text-red-500"
+        ? "text-danger"
         : sub.status ===
           "pending_review"
-        ? "text-yellow-500"
-        : "text-slate-400"
+        ? "text-warn"
+        : "text-muted"
     }`}
   >
     {sub.status}
@@ -1070,7 +1071,7 @@ certificateSettings: {
         `/coordinator/feedbacks/${sub._id}`
       )
     }
-    className="rounded-xl bg-amber-600 px-5 py-3 text-sm font-semibold text-white transition hover:bg-amber-700"
+    className="btn btn-warn"
   >
     View Feedback
   </button>
@@ -1081,7 +1082,7 @@ certificateSettings: {
         sub._id
       )
     }
-    className="rounded-xl bg-emerald-600 px-5 py-3 text-sm font-semibold text-white transition hover:bg-emerald-700"
+    className="btn btn-success"
   >
     Load Participants
   </button>
@@ -1089,21 +1090,7 @@ certificateSettings: {
   <div className="relative">
 
     <select
-      className="
-        appearance-none
-        rounded-xl
-        border border-slate-700
-        bg-slate-900
-        px-5 py-3 pr-12
-        text-sm font-semibold
-        text-white
-        transition
-        hover:border-indigo-500
-        hover:bg-slate-800
-        focus:outline-none
-        focus:ring-2
-        focus:ring-indigo-500
-      "
+      className="input appearance-none pr-12 font-semibold"
       defaultValue=""
       onChange={async (e) => {
         const type =
@@ -1177,7 +1164,7 @@ certificateSettings: {
       </option>
     </select>
 
-    <div className="pointer-events-none absolute right-4 top-1/2 -translate-y-1/2 text-slate-400">
+    <div className="pointer-events-none absolute right-4 top-1/2 -translate-y-1/2 text-muted">
       ▼
     </div>
 
@@ -1187,12 +1174,12 @@ certificateSettings: {
 {sub.status ===
   "revision_requested" &&
 //   sub.rejectionReason && (
-//     <div className="mb-4 rounded-md border border-red-500 bg-red-950/20 p-3">
-//       <p className="font-semibold text-red-400">
+//     <div className="mb-4 rounded-md border border-danger/40 bg-danger-soft p-3">
+//       <p className="font-semibold text-danger">
 //         HOD Revision Reason
 //       </p>
 
-//       <p className="text-sm text-slate-300">
+//       <p className="text-sm text-muted">
 //         {
 //           sub.rejectionReason
 //         }
@@ -1200,28 +1187,28 @@ certificateSettings: {
 //     </div>
 // )
 <div className="space-y-2">
-  <p className="font-semibold text-red-400">
+  <p className="font-semibold text-danger">
     HOD Revision Message
   </p>
 
-  <p className="text-sm text-slate-300">
+  <p className="text-sm text-muted">
   {sub.hodFeedback ||
  sub.rejectionReason ||
  "No feedback"}
   </p>
   <button
   onClick={() => openEditSubevent(sub)}
-  className="rounded-md bg-yellow-500 px-4 py-2 text-white font-medium"
+  className="btn btn-warn"
 >
   Edit & Resubmit
 </button>
   {e.hodFeedback && (
-    <div className="rounded-md border border-yellow-600 bg-yellow-950/20 p-3">
-      <p className="font-semibold text-yellow-300">
+    <div className="rounded-md border border-warn/40 bg-warn-soft p-3">
+      <p className="font-semibold text-warn">
         Event Feedback
       </p>
 
-      <p className="text-sm text-slate-300">
+      <p className="text-sm text-muted">
         {e.hodFeedback}
       </p>
     </div>
@@ -1230,22 +1217,22 @@ certificateSettings: {
 {editingSubevent?._id === sub._id && (
   <div className="mt-4 grid gap-4 md:grid-cols-2">
  <div>
- <label className="text-sm font-medium">Type</label>
+ <label className="field-label">Type</label>
  <select
    value={editingSubevent.type}
    onChange={(e) => setEditingSubevent((f) => ({ ...f, type: e.target.value }))}
-   className="mt-1 w-full rounded-md border border-slate-200 bg-white px-3 py-2 text-sm dark:border-slate-800 dark:bg-slate-950"
+   className="input mt-1 w-full"
  >
    <option value="workshop">Workshop</option>
    <option value="competitive">Competitive</option>
  </select>
 </div>
 <div>
- <label className="text-sm font-medium">Venue</label>
+ <label className="field-label">Venue</label>
  <select
    value={editingSubevent.venue}
    onChange={(e) => setEditingSubevent((f) => ({ ...f, venue: e.target.value }))}
-   className="mt-1 w-full rounded-md border border-slate-200 bg-white px-3 py-2 text-sm dark:border-slate-800 dark:bg-slate-950"
+   className="input mt-1 w-full"
  >
    <option value="">Select venue</option>
    {venues.map((v) => (
@@ -1257,43 +1244,43 @@ certificateSettings: {
 </div>
 
 <div className="md:col-span-2">
- <label className="text-sm font-medium">Subevent Name</label>
+ <label className="field-label">Subevent Name</label>
  <input
    value={editingSubevent.name}
    onChange={(e) => setEditingSubevent((f) => ({ ...f, name: e.target.value }))}
-   className="mt-1 w-full rounded-md border border-slate-200 bg-white px-3 py-2 text-sm dark:border-slate-800 dark:bg-slate-950"
+   className="input mt-1 w-full"
    required
  />
 </div>
 <div className="md:col-span-2">
- <label className="text-sm font-medium">Description</label>
+ <label className="field-label">Description</label>
  <textarea
    value={editingSubevent.description}
    onChange={(e) => setEditingSubevent((f) => ({ ...f, description: e.target.value }))}
    rows={3}
-   className="mt-1 w-full rounded-md border border-slate-200 bg-white px-3 py-2 text-sm dark:border-slate-800 dark:bg-slate-950"
+   className="input mt-1 w-full"
    required
  />
 </div>
 <div>
- <label className="text-sm font-medium">Start</label>
+ <label className="field-label">Start</label>
  <input
    type="datetime-local"
    value={editingSubevent.startAt}
    onChange={(e) => setEditingSubevent((f) => ({ ...f, startAt: e.target.value }))}
    onBlur={checkAvailability}
-   className="mt-1 w-full rounded-md border border-slate-200 bg-white px-3 py-2 text-sm dark:border-slate-800 dark:bg-slate-950"
+   className="input mt-1 w-full"
    required
  />
 </div>
 <div>
- <label className="text-sm font-medium">End</label>
+ <label className="field-label">End</label>
  <input
    type="datetime-local"
    value={editingSubevent.endAt}
    onChange={(e) => setEditingSubevent((f) => ({ ...f, endAt: e.target.value }))}
    onBlur={checkAvailability}
-   className="mt-1 w-full rounded-md border border-slate-200 bg-white px-3 py-2 text-sm dark:border-slate-800 dark:bg-slate-950"
+   className="input mt-1 w-full"
    required
  />
 </div>
@@ -1303,28 +1290,28 @@ certificateSettings: {
    type="button"
    // onClick={checkAvailability}
    onClick={() => {}}
-   className="rounded-md border border-slate-200 bg-white px-3 py-2 text-sm hover:bg-slate-50 dark:border-slate-800 dark:bg-slate-950 dark:hover:bg-slate-900"
+   className="btn btn-ghost"
  >
    Check venue availability
  </button>
  {availability?.conflicts?.length ? (
-   <p className="mt-2 text-sm text-red-600">
+   <p className="mt-2 text-sm text-danger">
      Conflict! This slot is already booked. Try another venue/time.
    </p>
  ) : availability && !availability.error ? (
-   <p className="mt-2 text-sm text-emerald-600">No conflicts for selected venue.</p>
+   <p className="mt-2 text-sm text-success">No conflicts for selected venue.</p>
  ) : null}
  {availability?.suggestedAlternateVenues?.length ? (
-   <p className="mt-1 text-xs text-slate-600 dark:text-slate-300">
+   <p className="mt-1 text-xs text-muted">
      Suggested alternate venues: {availability.suggestedAlternateVenues.map((v) => v.name).join(", ")}
    </p>
  ) : null}
- {availability?.error ? <p className="mt-2 text-sm text-red-600">{availability.error}</p> : null}
+ {availability?.error ? <p className="mt-2 text-sm text-danger">{availability.error}</p> : null}
 </div>
 
 <div>
 <div>
-<label className="text-sm font-medium">
+<label className="field-label">
 Eligibility
 </label>
 
@@ -1372,48 +1359,48 @@ if (e.target.checked) {
 </div>
 </div>
 <div>
- <label className="text-sm font-medium">Max participants</label>
+ <label className="field-label">Max participants</label>
  <input
    value={editingSubevent.maxParticipants}
    onChange={(e) => setEditingSubevent((f) => ({ ...f, maxParticipants: e.target.value }))}
-   className="mt-1 w-full rounded-md border border-slate-200 bg-white px-3 py-2 text-sm dark:border-slate-800 dark:bg-slate-950"
+   className="input mt-1 w-full"
  />
 </div>
 <div>
- <label className="text-sm font-medium">Entry fee (₹)</label>
+ <label className="field-label">Entry fee (₹)</label>
  <input
    value={editingSubevent.entryFee}
    onChange={(e) => setEditingSubevent((f) => ({ ...f, entryFee: e.target.value }))}
-   className="mt-1 w-full rounded-md border border-slate-200 bg-white px-3 py-2 text-sm dark:border-slate-800 dark:bg-slate-950"
+   className="input mt-1 w-full"
  />
 </div>
 <div>
- <label className="text-sm font-medium">Poster</label>
+ <label className="field-label">Poster</label>
  <input
    type="file"
    accept="image/*"
    onChange={(e) => setEditPoster(e.target.files?.[0] || null)}
-   className="mt-1 w-full rounded-md border border-slate-200 bg-white px-3 py-2 text-sm dark:border-slate-800 dark:bg-slate-950"
+   className="mt-1 w-full rounded-md border border-line bg-surface px-3 py-2 text-sm"
  />
 </div>
 <div>
- <label className="text-sm font-medium">Event manager</label>
+ <label className="field-label">Event manager</label>
  <input
    value={editingSubevent.eventManager}
    onChange={(e) => setEditingSubevent((f) => ({ ...f, eventManager: e.target.value }))}
-   className="mt-1 w-full rounded-md border border-slate-200 bg-white px-3 py-2 text-sm dark:border-slate-800 dark:bg-slate-950"
+   className="input mt-1 w-full"
  />
 </div>
 <div>
- <label className="text-sm font-medium">Manager phone</label>
+ <label className="field-label">Manager phone</label>
  <input
    value={editingSubevent.managerPhone}
    onChange={(e) => setEditingSubevent((f) => ({ ...f, managerPhone: e.target.value }))}
-   className="mt-1 w-full rounded-md border border-slate-200 bg-white px-3 py-2 text-sm dark:border-slate-800 dark:bg-slate-950"
+   className="input mt-1 w-full"
  />
 </div>
 <div className="md:col-span-2">
- <label className="text-sm font-medium">Prize pool</label>
+ <label className="field-label">Prize pool</label>
  <input
    value={editingSubevent.prizePool}
    onChange={(e) =>
@@ -1422,11 +1409,11 @@ if (e.target.checked) {
       prizePool: e.target.value,
     }))
   }
-   className="mt-1 w-full rounded-md border border-slate-200 bg-white px-3 py-2 text-sm dark:border-slate-800 dark:bg-slate-950"
+   className="input mt-1 w-full"
  />
 </div>
 <div>
-<label className="text-sm font-medium">
+<label className="field-label">
 Number of Sessions
 </label>
 
@@ -1440,12 +1427,12 @@ onChange={(e) =>
     totalSessions: e.target.value,
   }))
 }
-className="mt-1 w-full rounded-md border border-slate-200 bg-white px-3 py-2 text-sm dark:border-slate-800 dark:bg-slate-950"
+className="input mt-1 w-full"
 />
 </div>
 
 <div>
-<label className="text-sm font-medium">
+<label className="field-label">
 Certificate Rule
 </label>
 
@@ -1460,7 +1447,7 @@ mode: e.target.value,
 },
 }))
 }
-className="mt-1 w-full rounded-md border border-slate-200 bg-white px-3 py-2 text-sm dark:border-slate-800 dark:bg-slate-950"
+className="input mt-1 w-full"
 >
 <option value="attendance_once">
 One Attendance Required
@@ -1475,7 +1462,7 @@ Minimum Attendance Percentage
 {editingSubevent.certificateSettings.mode ===
 "attendance_percentage" && (
   <div>
-    <label className="text-sm font-medium">
+    <label className="field-label">
       Minimum Attendance %
     </label>
 
@@ -1493,7 +1480,7 @@ Minimum Attendance Percentage
           },
         }))
       }
-      className="mt-1 w-full rounded-md border border-slate-200 bg-white px-3 py-2 text-sm dark:border-slate-800 dark:bg-slate-950"
+      className="input mt-1 w-full"
     />
   </div>
 )}
@@ -1502,7 +1489,7 @@ Minimum Attendance Percentage
   <button
     type="button"
     onClick={resubmitSubevent}
-    className="rounded-md bg-yellow-600 px-4 py-2 text-white"
+    className="btn btn-warn"
   >
     Resubmit Subevent
   </button>
@@ -1510,7 +1497,7 @@ Minimum Attendance Percentage
   <button
     type="button"
     onClick={() => setEditingSubevent(null)}
-    className="rounded-md bg-gray-600 px-4 py-2 text-white"
+    className="btn btn-ghost"
   >
     Cancel
   </button>
@@ -1529,7 +1516,7 @@ Minimum Attendance Percentage
       `/coordinator/feedbacks/${sub._id}`
     )
   }
-  className="rounded-xl bg-amber-600 px-5 py-3 text-sm font-semibold text-white transition hover:bg-amber-700"
+  className="btn btn-warn"
 >
   View Feedback
 </button>
@@ -1543,7 +1530,7 @@ Minimum Attendance Percentage
       sub._id
     )
   }
-  className="rounded-xl bg-emerald-600 px-5 py-3 text-sm font-semibold text-white transition hover:bg-emerald-700"
+  className="btn btn-success"
 >
   Load Participants
 </button>
@@ -1551,21 +1538,7 @@ Minimum Attendance Percentage
 {/* Export Sheet */}
 <div className="relative">
   <select
-    className="
-      appearance-none
-      rounded-xl
-      border border-slate-700
-      bg-slate-900
-      px-5 py-3 pr-12
-      text-sm font-semibold
-      text-white
-      transition
-      hover:border-indigo-500
-      hover:bg-slate-800
-      focus:outline-none
-      focus:ring-2
-      focus:ring-indigo-500
-    "
+    className="input appearance-none pr-12 font-semibold"
     defaultValue=""
     onChange={async (e) => {
       const type =
@@ -1638,12 +1611,19 @@ Minimum Attendance Percentage
     </option>
   </select>
 
-  <div className="pointer-events-none absolute right-4 top-1/2 -translate-y-1/2 text-slate-400">
+  <div className="pointer-events-none absolute right-4 top-1/2 -translate-y-1/2 text-muted">
     ▼
   </div>
 </div>
 
 </div>
+              {/* Guest registration, workshop test & participant list */}
+              <SubeventManagement
+                sub={sub}
+                registrations={registrationsMap[sub._id]}
+                onUpdated={load}
+              />
+
               {canDeclareResults(
                 sub
               ) && (
@@ -1657,7 +1637,7 @@ Minimum Attendance Percentage
                           sub._id
                         )
                       }
-                      className="rounded-md bg-emerald-600 px-3 py-2 text-sm text-white hover:bg-emerald-700"
+                      className="btn btn-success"
                     >
                       Load Participants
                     </button>
@@ -1669,7 +1649,7 @@ Minimum Attendance Percentage
                   ] && (
                     <>
                       <div>
-                        <label className="text-sm font-medium">
+                        <label className="field-label">
                           Winner
                         </label>
 
@@ -1694,7 +1674,7 @@ Minimum Attendance Percentage
                               })
                             )
                           }
-                          className="mt-1 w-full rounded-md border px-3 py-2 text-black"
+                          className="input mt-1 w-full"
                         >
                           <option value="">
                             Select Winner
@@ -1714,11 +1694,9 @@ Minimum Attendance Percentage
                                   r._id
                                 }
                               >
-                                {
-                                  r
-                                    .participant
-                                    ?.name
-                                }
+                                {r.isGuest
+                                  ? `${r.guest?.name} (Guest)`
+                                  : r.participant?.name}
                               </option>
                             )
                           )}
@@ -1726,7 +1704,7 @@ Minimum Attendance Percentage
                       </div>
 
                       <div>
-                        <label className="text-sm font-medium">
+                        <label className="field-label">
                           Runner
                         </label>
 
@@ -1751,7 +1729,7 @@ Minimum Attendance Percentage
                               })
                             )
                           }
-                          className="mt-1 w-full rounded-md border px-3 py-2 text-black"
+                          className="input mt-1 w-full"
                         >
                           <option value="">
                             Select Runner
@@ -1771,11 +1749,9 @@ Minimum Attendance Percentage
                                   r._id
                                 }
                               >
-                                {
-                                  r
-                                    .participant
-                                    ?.name
-                                }
+                                {r.isGuest
+                                  ? `${r.guest?.name} (Guest)`
+                                  : r.participant?.name}
                               </option>
                             )
                           )}
@@ -1788,7 +1764,7 @@ Minimum Attendance Percentage
                             sub._id
                           )
                         }
-                        className="rounded-md bg-indigo-600 px-4 py-2 text-white hover:bg-indigo-700"
+                        className="btn btn-primary"
                       >
                         Save Results
                       </button>
@@ -1804,7 +1780,7 @@ Minimum Attendance Percentage
   ))}
 
   {!events.length && (
-    <p className="text-sm text-slate-600 dark:text-slate-300">
+    <p className="text-sm text-muted">
       No events created yet.
     </p>
   )}

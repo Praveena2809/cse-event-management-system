@@ -43,6 +43,7 @@ import {
 import {
   protect,
   requireRole,
+  COORDINATOR_ROLES,
 } from "../middleware/authMiddleware.js";
 
 const router = express.Router();
@@ -99,7 +100,7 @@ router.get(
 router.post(
   "/attendance/scan",
   protect,
-  requireRole("coordinator"),
+  requireRole(...COORDINATOR_ROLES),
   markAttendanceByQr
 );
 
@@ -108,7 +109,8 @@ router.post(
 router.get(
   "/subevent/:subeventId",
   protect,
-  requireRole("coordinator"),
+  // controller restricts to the subevent's managers, HOD and admin
+  requireRole(...COORDINATOR_ROLES, "hod", "admin"),
   getSubeventRegistrations
 );
 

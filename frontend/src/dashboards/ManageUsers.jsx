@@ -1,10 +1,23 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import toast from "react-hot-toast";
 import { api } from "../services/api";
+import PageHeader from "../components/ui/PageHeader";
+import Panel from "../components/ui/Panel";
+import EmptyState from "../components/ui/EmptyState";
+import { confirmDialog } from "../utils/confirm";
+import { Pagination, SortHeader } from "../components/ui/DataTableControls";
+import { sortRows } from "../utils/table";
+import { ROLE_LABELS } from "../utils/roles";
+
+const PAGE_SIZE = 10;
 
 export default function ManageUsers() {
   const [users, setUsers] = useState([]);
   const [createForm, setCreateForm] = useState({ name: "", email: "", role: "hod" });
+  const [q, setQ] = useState("");
+  const [roleFilter, setRoleFilter] = useState("all");
+  const [sort, setSort] = useState({ col: "name", dir: "asc" });
+  const [page, setPage] = useState(1);
 
   const load = async () => {
     const { data } = await api.get("/admin/users");
@@ -38,7 +51,7 @@ export default function ManageUsers() {
   };
 
   const remove = async (id) => {
-    if (!confirm("Delete this user?")) return;
+    if (!(await confirmDialog("Delete this user? This cannot be undone.", { title: "Delete user", confirmLabel: "Delete", tone: "danger" }))) return;
     try {
       await api.delete(`/admin/users/${id}`);
       toast.success("Deleted");
@@ -48,78 +61,141 @@ export default function ManageUsers() {
     }
   };
 
+  const onSort = (col) => setSort((s) => ({ col, dir: s.col === col && s.dir === "asc" ? "desc" : "asc" }));
+
+  const filtered = useMemo(() => {
+    const term = q.trim().toLowerCase();
+    const rows = users.filter(
+      (u) =>
+        (roleFilter === "all" || u.role === roleFilter) &&
+        (!term || u.name?.toLowerCase().includes(term) || u.email?.toLowerCase().includes(term))
+    );
+    return sortRows(rows, sort);
+  }, [users, q, roleFilter, sort]);
+
+  const pages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
+  const current = Math.min(page, pages);
+  const visible = filtered.slice((current - 1) * PAGE_SIZE, current * PAGE_SIZE);
+
   return (
-    <div className="space-y-6">
-      <h3 className="text-xl font-bold text-slate-900 dark:text-white">Manage Users</h3>
+    <div className="space-y-8">
+      <PageHeader index="02" eyebrow="System" title="Manage users" description="Create staff accounts, change roles and remove users." />
 
-      <form onSubmit={create} className="grid gap-3 rounded-xl border border-slate-200 bg-slate-50 p-4 dark:border-slate-800 dark:bg-slate-900 md:grid-cols-4">
-        <input
-          placeholder="Name"
-          value={createForm.name}
-          onChange={(e) => setCreateForm((f) => ({ ...f, name: e.target.value }))}
-          className="rounded-md border border-slate-200 bg-white px-3 py-2 text-sm dark:border-slate-800 dark:bg-slate-950"
-          required
-        />
-        <input
-          placeholder="Email"
-          type="email"
-          value={createForm.email}
-          onChange={(e) => setCreateForm((f) => ({ ...f, email: e.target.value }))}
-          className="rounded-md border border-slate-200 bg-white px-3 py-2 text-sm dark:border-slate-800 dark:bg-slate-950"
-          required
-        />
-        <select
-          value={createForm.role}
-          onChange={(e) => setCreateForm((f) => ({ ...f, role: e.target.value }))}
-          className="rounded-md border border-slate-200 bg-white px-3 py-2 text-sm dark:border-slate-800 dark:bg-slate-950"
-        >
-          <option value="admin">admin</option>
-          <option value="hod">hod</option>
-          <option value="coordinator">coordinator</option>
-        </select>
-        <button className="rounded-md bg-indigo-600 px-3 py-2 text-sm font-medium text-white hover:bg-indigo-700">
-          Create
-        </button>
-      </form>
+      <Panel title="Create user">
+        <form onSubmit={create} className="grid gap-3 md:grid-cols-[1fr_1fr_180px_auto]">
+          <input
+            placeholder="Full name"
+            aria-label="Name"
+            value={createForm.name}
+            onChange={(e) => setCreateForm((f) => ({ ...f, name: e.target.value }))}
+            className="input"
+            required
+          />
+          <input
+            placeholder="Email"
+            aria-label="Email"
+            type="email"
+            value={createForm.email}
+            onChange={(e) => setCreateForm((f) => ({ ...f, email: e.target.value }))}
+            className="input"
+            required
+          />
+          <select
+            aria-label="Role"
+            value={createForm.role}
+            onChange={(e) => setCreateForm((f) => ({ ...f, role: e.target.value }))}
+            className="input"
+          >
+            <option value="admin">admin</option>
+            <option value="hod">hod</option>
+            <option value="coordinator">coordinator</option>
+            <option value="faculty">faculty</option>
+          </select>
+          <button className="btn btn-primary">Create</button>
+        </form>
+      </Panel>
 
-      <div className="overflow-x-auto rounded-xl border border-slate-200 dark:border-slate-800">
-        <table className="min-w-full text-left text-sm">
-          <thead className="bg-slate-50 text-xs uppercase text-slate-600 dark:bg-slate-900 dark:text-slate-300">
-            <tr>
-              <th className="px-4 py-3">Name</th>
-              <th className="px-4 py-3">Email</th>
-              <th className="px-4 py-3">Role</th>
-              <th className="px-4 py-3">Actions</th>
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-slate-200 bg-white dark:divide-slate-800 dark:bg-slate-950">
-            {users.map((u) => (
-              <tr key={u._id}>
-                <td className="px-4 py-3">{u.name}</td>
-                <td className="px-4 py-3">{u.email}</td>
-                <td className="px-4 py-3">
-                  <select
-                    value={u.role}
-                    onChange={(e) => updateRole(u._id, e.target.value)}
-                    className="rounded-md border border-slate-200 bg-white px-2 py-1 text-sm dark:border-slate-800 dark:bg-slate-950"
-                  >
-                    <option value="participant">participant</option>
-                    <option value="coordinator">coordinator</option>
-                    <option value="hod">hod</option>
-                    <option value="admin">admin</option>
-                  </select>
-                </td>
-                <td className="px-4 py-3">
-                  <button onClick={() => remove(u._id)} className="rounded-md bg-rose-600 px-3 py-1.5 text-xs font-medium text-white">
-                    Delete
-                  </button>
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
+      <Panel
+        title="Directory"
+        action={
+          <div className="flex flex-wrap gap-2">
+            <input
+              value={q}
+              onChange={(e) => {
+                setQ(e.target.value);
+                setPage(1);
+              }}
+              placeholder="Search name or email…"
+              aria-label="Search users"
+              className="input input-sm w-56"
+            />
+            <select
+              value={roleFilter}
+              onChange={(e) => {
+                setRoleFilter(e.target.value);
+                setPage(1);
+              }}
+              aria-label="Filter by role"
+              className="input input-sm w-44"
+            >
+              <option value="all">All roles</option>
+              {Object.entries(ROLE_LABELS).map(([k, v]) => (
+                <option key={k} value={k}>
+                  {v}
+                </option>
+              ))}
+            </select>
+          </div>
+        }
+        bodyClassName=""
+      >
+        {visible.length === 0 ? (
+          <div className="p-5">
+            <EmptyState compact title="No users found" />
+          </div>
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="table-x">
+              <thead>
+                <tr>
+                  <SortHeader label="Name" col="name" sort={sort} onSort={onSort} />
+                  <SortHeader label="Email" col="email" sort={sort} onSort={onSort} />
+                  <SortHeader label="Role" col="role" sort={sort} onSort={onSort} />
+                  <th className="text-right">Actions</th>
+                </tr>
+              </thead>
+              <tbody>
+                {visible.map((u) => (
+                  <tr key={u._id}>
+                    <td className="font-medium text-fg">{u.name}</td>
+                    <td className="font-mono text-[12.5px] text-fg-2">{u.email}</td>
+                    <td>
+                      <select
+                        value={u.role}
+                        onChange={(e) => updateRole(u._id, e.target.value)}
+                        aria-label={`Role for ${u.name}`}
+                        className="input input-sm w-40"
+                      >
+                        <option value="participant">participant</option>
+                        <option value="coordinator">coordinator</option>
+                        <option value="faculty">faculty</option>
+                        <option value="hod">hod</option>
+                        <option value="admin">admin</option>
+                      </select>
+                    </td>
+                    <td className="text-right">
+                      <button onClick={() => remove(u._id)} className="btn btn-danger btn-sm">
+                        Delete
+                      </button>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+        <Pagination page={current} pages={pages} total={filtered.length} onPage={setPage} label="users" />
+      </Panel>
     </div>
   );
 }
-

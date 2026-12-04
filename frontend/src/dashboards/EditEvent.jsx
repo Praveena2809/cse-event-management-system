@@ -341,7 +341,7 @@ console.log(data.subevents);
   
     return (
       <div className="space-y-4">
-        <h3 className="text-xl font-bold text-slate-900 dark:text-white">
+        <h3 className="page-title">
         Edit & Resubmit Event
         </h3>
   
@@ -351,7 +351,7 @@ console.log(data.subevents);
         >
           {/* Event Name */}
           <div className="md:col-span-2">
-            <label className="text-sm font-medium">
+            <label className="field-label">
               Event Name
             </label>
   
@@ -359,14 +359,14 @@ console.log(data.subevents);
               name="name"
               value={form.name}
               onChange={onChange}
-              className="mt-1 w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm text-black outline-none focus:ring-2 focus:ring-indigo-500 dark:border-slate-700 dark:bg-slate-900 dark:text-white"
+              className="input mt-1 w-full"
               required
             />
           </div>
   
           {/* Description */}
           <div className="md:col-span-2">
-            <label className="text-sm font-medium">
+            <label className="field-label">
               Description
             </label>
   
@@ -375,14 +375,14 @@ console.log(data.subevents);
               value={form.description}
               onChange={onChange}
               rows={3}
-              className="mt-1 w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm text-black outline-none focus:ring-2 focus:ring-indigo-500 dark:border-slate-700 dark:bg-slate-900 dark:text-white"
+              className="input mt-1 w-full"
               required
             />
           </div>
   
           {/* Event Type */}
           <div>
-            <label className="text-sm font-medium">
+            <label className="field-label">
               Event Type
             </label>
   
@@ -390,7 +390,7 @@ console.log(data.subevents);
               name="eventType"
               value={form.eventType}
               onChange={onChange}
-              className="mt-1 w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm text-black outline-none focus:ring-2 focus:ring-indigo-500 dark:border-slate-700 dark:bg-slate-900 dark:text-white"
+              className="input mt-1 w-full"
             >
               <option value="workshop">
                 Workshop
@@ -404,7 +404,7 @@ console.log(data.subevents);
   
           {/* Date */}
           <div>
-            <label className="text-sm font-medium">
+            <label className="field-label">
               Date
             </label>
   
@@ -413,14 +413,14 @@ console.log(data.subevents);
               name="date"
               value={form.date}
               onChange={onChange}
-              className="mt-1 w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm text-black outline-none focus:ring-2 focus:ring-indigo-500 dark:border-slate-700 dark:bg-slate-900 dark:text-white"
+              className="input mt-1 w-full"
               required
             />
           </div>
   
           {/* Budget */}
           <div>
-            <label className="text-sm font-medium">
+            <label className="field-label">
               Budget Estimate
             </label>
   
@@ -429,13 +429,13 @@ console.log(data.subevents);
               name="budgetEstimate"
               value={form.budgetEstimate}
               onChange={onChange}
-              className="mt-1 w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm text-black outline-none focus:ring-2 focus:ring-indigo-500 dark:border-slate-700 dark:bg-slate-900 dark:text-white"
+              className="input mt-1 w-full"
             />
           </div>
   
           {/* Subevents */}
           <div>
-            <label className="text-sm font-medium">
+            <label className="field-label">
               No. of Subevents
             </label>
   
@@ -444,7 +444,7 @@ console.log(data.subevents);
               name="numberOfSubevents"
               value={form.numberOfSubevents}
               onChange={onChange}
-              className="mt-1 w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm text-black outline-none focus:ring-2 focus:ring-indigo-500 dark:border-slate-700 dark:bg-slate-900 dark:text-white"
+              className="input mt-1 w-full"
             />
           </div>
   
@@ -452,7 +452,7 @@ console.log(data.subevents);
   
           {/* Poster Upload */}
           <div>
-            <label className="text-sm font-medium">
+            <label className="field-label">
               Poster
             </label>
             {form.posterUrl && (
@@ -473,13 +473,13 @@ console.log(data.subevents);
                   e.target.files?.[0] || null
                 )
               }
-              className="mt-1 w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm text-black dark:border-slate-700 dark:bg-slate-900 dark:text-white"
+              className="mt-1 w-full rounded-md border border-line-strong bg-surface px-3 py-2 text-sm text-fg"
             />
           </div>
   
           {/* Notes for HOD */}
           <div className="md:col-span-2">
-            <label className="text-sm font-medium">
+            <label className="field-label">
               Notes for HOD
             </label>
   
@@ -488,7 +488,7 @@ console.log(data.subevents);
               value={form.miscNotesForHod}
               onChange={onChange}
               rows={2}
-              className="mt-1 w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm text-black outline-none focus:ring-2 focus:ring-indigo-500 dark:border-slate-700 dark:bg-slate-900 dark:text-white"
+              className="input mt-1 w-full"
             />
           </div>
   {/* INITIAL SUBEVENTS */}
@@ -502,7 +502,7 @@ console.log(data.subevents);
       <button
         type="button"
         onClick={addSubevent}
-        className="rounded-md bg-green-600 px-3 py-2 text-white"
+        className="btn btn-success"
       >
         + Add Subevent
       </button>
@@ -513,7 +513,7 @@ console.log(data.subevents);
         (s, index) => (
           <div
             key={index}
-            className="rounded-xl border border-slate-300 p-4 dark:border-slate-700"
+            className="rounded-xl border border-line-strong p-4"
           >
             <div className="flex justify-between">
               <h5 className="font-semibold">
@@ -530,7 +530,7 @@ console.log(data.subevents);
                       index
                     )
                   }
-                  className="text-red-500"
+                  className="text-danger"
                 >
                   Remove
                 </button>
@@ -547,10 +547,10 @@ console.log(data.subevents);
                   e.target.value
                 )
               }
-              className="mt-3 w-full rounded-md border p-2"
+              className="input mt-3 w-full"
             /> */}
   <div className="md:col-span-2">
-    <label className="text-sm font-medium">
+    <label className="field-label">
       Subevent Name
     </label>
   
@@ -563,11 +563,11 @@ console.log(data.subevents);
           e.target.value
         )
       }
-      className="mt-1 w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-black dark:border-slate-700 dark:bg-slate-900 dark:text-white"
+      className="input mt-1 w-full"
     />
   </div>
   <div>
-    <label className="text-sm font-medium">
+    <label className="field-label">
       Type
     </label>
   
@@ -580,7 +580,7 @@ console.log(data.subevents);
           e.target.value
         )
       }
-      className="mt-1 w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-black dark:border-slate-700 dark:bg-slate-900 dark:text-white"
+      className="input mt-1 w-full"
     >
       <option value="workshop">
         Workshop
@@ -603,10 +603,10 @@ console.log(data.subevents);
                   e.target.value
                 )
               }
-              className="mt-3 w-full rounded-md border p-2"
+              className="input mt-3 w-full"
             /> */}
             <div className="md:col-span-2">
-    <label className="text-sm font-medium">
+    <label className="field-label">
       Description
     </label>
   
@@ -620,11 +620,11 @@ console.log(data.subevents);
           e.target.value
         )
       }
-      className="mt-1 w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-black dark:border-slate-700 dark:bg-slate-900 dark:text-white"
+      className="input mt-1 w-full"
     />
   </div>
   <div>
-    <label className="text-sm font-medium">
+    <label className="field-label">
       Venue
     </label>
   
@@ -637,7 +637,7 @@ console.log(data.subevents);
           e.target.value
         )
       }
-      className="mt-1 w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-black dark:border-slate-700 dark:bg-slate-900 dark:text-white"
+      className="input mt-1 w-full"
     >
       <option value="">
         Select Venue
@@ -668,10 +668,10 @@ console.log(data.subevents);
                   e.target.value
                 )
               }
-              className="mt-3 w-full rounded-md border p-2"
+              className="input mt-3 w-full"
             /> */}
             <div>
-    <label className="text-sm font-medium">
+    <label className="field-label">
       Start Time
     </label>
   
@@ -685,7 +685,7 @@ console.log(data.subevents);
           e.target.value
         )
       }
-      className="mt-1 w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-black dark:border-slate-700 dark:bg-slate-900 dark:text-white"
+      className="input mt-1 w-full"
     />
   </div>
   
@@ -699,10 +699,10 @@ console.log(data.subevents);
                   e.target.value
                 )
               }
-              className="mt-3 w-full rounded-md border p-2"
+              className="input mt-3 w-full"
             /> */}
             <div>
-    <label className="text-sm font-medium">
+    <label className="field-label">
       End Time
     </label>
   
@@ -716,7 +716,7 @@ console.log(data.subevents);
           e.target.value
         )
       }
-      className="mt-1 w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-black dark:border-slate-700 dark:bg-slate-900 dark:text-white"
+      className="input mt-1 w-full"
     />
   </div>
   {/* <div className="md:col-span-2">
@@ -727,7 +727,7 @@ console.log(data.subevents);
           index
         )
       }
-      className="rounded-md border border-slate-600 px-4 py-2"
+      className="btn btn-ghost"
     >
       Check Venue
       Availability
@@ -741,7 +741,7 @@ console.log(data.subevents);
           index
         )
       }
-      className="rounded-md border border-slate-600 px-4 py-2"
+      className="btn btn-ghost"
     >
       Check Venue
       Availability
@@ -751,7 +751,7 @@ console.log(data.subevents);
       index
     ]?.conflicts
       ?.length ? (
-      <p className="mt-2 text-sm text-red-600">
+      <p className="mt-2 text-sm text-danger">
         Conflict! This
         slot is already
         booked. Try
@@ -764,7 +764,7 @@ console.log(data.subevents);
       !availabilityMap[
         index
       ]?.error ? (
-      <p className="mt-2 text-sm text-emerald-600">
+      <p className="mt-2 text-sm text-success">
         No conflicts
         for selected
         venue.
@@ -776,7 +776,7 @@ console.log(data.subevents);
     ]
       ?.suggestedAlternateVenues
       ?.length ? (
-      <p className="mt-1 text-xs text-slate-600 dark:text-slate-300">
+      <p className="mt-1 text-xs text-muted">
         Suggested
         alternate
         venues:
@@ -800,7 +800,7 @@ console.log(data.subevents);
     {availabilityMap[
       index
     ]?.error ? (
-      <p className="mt-2 text-sm text-red-600">
+      <p className="mt-2 text-sm text-danger">
         {
           availabilityMap[
             index
@@ -814,7 +814,7 @@ console.log(data.subevents);
       index
     ]?.available ===
       true && (
-      <div className="mt-3 text-green-400">
+      <div className="mt-3 text-success">
         Venue Available
       </div>
     )}
@@ -828,7 +828,7 @@ console.log(data.subevents);
           index
         )
       }
-      className="rounded-md border border-slate-600 px-4 py-2"
+      className="btn btn-ghost"
     >
       Check Venue Availability
     </button>
@@ -836,7 +836,7 @@ console.log(data.subevents);
     {availabilityMap[
       index
     ]?.conflicts?.length ? (
-      <p className="mt-2 text-sm text-red-600">
+      <p className="mt-2 text-sm text-danger">
         Conflict! This slot is already booked.
         Try another venue or time.
       </p>
@@ -846,7 +846,7 @@ console.log(data.subevents);
       !availabilityMap[
         index
       ]?.error ? (
-      <p className="mt-2 text-sm text-emerald-600">
+      <p className="mt-2 text-sm text-success">
         No conflicts for selected venue.
       </p>
     ) : null}
@@ -856,7 +856,7 @@ console.log(data.subevents);
     ]
       ?.suggestedAlternateVenues
       ?.length ? (
-      <p className="mt-1 text-xs text-slate-600 dark:text-slate-300">
+      <p className="mt-1 text-xs text-muted">
         Suggested alternate venues:
         {" "}
         {availabilityMap[
@@ -875,7 +875,7 @@ console.log(data.subevents);
     {availabilityMap[
       index
     ]?.error ? (
-      <p className="mt-2 text-sm text-red-600">
+      <p className="mt-2 text-sm text-danger">
         {
           availabilityMap[
             index
@@ -890,7 +890,7 @@ console.log(data.subevents);
    
   
     <div>
-    <label className="text-sm font-medium">
+    <label className="field-label">
       Eligible Years
     </label>
   
@@ -924,7 +924,7 @@ console.log(data.subevents);
   </div>
   </div>
   <div>
-    <label className="text-sm font-medium">
+    <label className="field-label">
       Max Participants
     </label>
   
@@ -940,11 +940,11 @@ console.log(data.subevents);
           e.target.value
         )
       }
-      className="mt-1 w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-black dark:border-slate-700 dark:bg-slate-900 dark:text-white"
+      className="input mt-1 w-full"
     />
   </div>
   <div>
-    <label className="text-sm font-medium">
+    <label className="field-label">
       Entry Fee (₹)
     </label>
   
@@ -958,11 +958,11 @@ console.log(data.subevents);
           e.target.value
         )
       }
-      className="mt-1 w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-black dark:border-slate-700 dark:bg-slate-900 dark:text-white"
+      className="input mt-1 w-full"
     />
   </div>
   <div>
-    <label className="text-sm font-medium">
+    <label className="field-label">
       Total Sessions / Days
     </label>
   
@@ -977,12 +977,12 @@ console.log(data.subevents);
           Number(e.target.value)
         )
       }
-      className="mt-1 w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-black"
+      className="input mt-1 w-full"
     />
   </div>
   
   <div>
-    <label className="text-sm font-medium">
+    <label className="field-label">
       Certificate Eligibility
     </label>
   
@@ -998,7 +998,7 @@ console.log(data.subevents);
           }
         )
       }
-      className="mt-1 w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-black"
+      className="input mt-1 w-full"
     >
       <option value="attendance_once">
         Attend at least one session
@@ -1013,7 +1013,7 @@ console.log(data.subevents);
   {s.certificateSettings.mode ===
     "attendance_percentage" && (
     <div>
-      <label className="text-sm font-medium">
+      <label className="field-label">
         Required Attendance %
       </label>
   
@@ -1036,7 +1036,7 @@ console.log(data.subevents);
             }
           )
         }
-        className="mt-1 w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-black"
+        className="input mt-1 w-full"
       />
     </div>
   )}
@@ -1052,10 +1052,10 @@ console.log(data.subevents);
                   e.target.value
                 )
               }
-              className="mt-3 w-full rounded-md border p-2"
+              className="input mt-3 w-full"
             /> */}
   <div>
-    <label className="text-sm font-medium">
+    <label className="field-label">
       Event Manager
     </label>
   
@@ -1070,7 +1070,7 @@ console.log(data.subevents);
           e.target.value
         )
       }
-      className="mt-1 w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-black dark:border-slate-700 dark:bg-slate-900 dark:text-white"
+      className="input mt-1 w-full"
     />
   </div>
             {/* <input
@@ -1085,10 +1085,10 @@ console.log(data.subevents);
                   e.target.value
                 )
               }
-              className="mt-3 w-full rounded-md border p-2"
+              className="input mt-3 w-full"
             /> */}
             <div>
-    <label className="text-sm font-medium">
+    <label className="field-label">
       Manager Phone
     </label>
   
@@ -1103,11 +1103,11 @@ console.log(data.subevents);
           e.target.value
         )
       }
-      className="mt-1 w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-black dark:border-slate-700 dark:bg-slate-900 dark:text-white"
+      className="input mt-1 w-full"
     />
   </div>
   <div className="md:col-span-2">
-    <label className="text-sm font-medium">
+    <label className="field-label">
       Prize Pool
     </label>
   
@@ -1120,11 +1120,11 @@ console.log(data.subevents);
           e.target.value
         )
       }
-      className="mt-1 w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-black dark:border-slate-700 dark:bg-slate-900 dark:text-white"
+      className="input mt-1 w-full"
     />
   </div>
   <div className="md:col-span-2">
-  <label className="text-sm font-medium">
+  <label className="field-label">
     Poster
   </label>
 
@@ -1148,7 +1148,7 @@ console.log(data.subevents);
         e.target.files[0]
       )
     }
-    className="mt-1 w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-black dark:border-slate-700 dark:bg-slate-900 dark:text-white"
+    className="mt-1 w-full rounded-md border border-line-strong bg-surface px-3 py-2 text-fg"
   />
 </div>
           </div>
@@ -1160,7 +1160,7 @@ console.log(data.subevents);
           <button
             type="submit"
             disabled={loading}
-            className="md:col-span-2 rounded-md bg-indigo-600 px-4 py-2 text-sm font-medium text-white hover:bg-indigo-700 disabled:opacity-60"
+            className="btn btn-primary md:col-span-2"
           >
             {loading
               ? "Creating..."

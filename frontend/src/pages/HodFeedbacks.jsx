@@ -112,28 +112,28 @@ export default function HodFeedbacks() {
 
   if (loading) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-slate-950 text-white">
+      <div className="flex min-h-screen items-center justify-center bg-bg text-fg">
         Loading feedbacks...
       </div>
     );
   }
 
   return (
-    <div className="min-h-screen bg-slate-950 p-6 text-white">
+    <div className="min-h-screen bg-bg p-6 text-fg">
       <div className="mb-8 flex items-center justify-between">
         <div>
-          <h1 className="text-3xl font-bold">
+          <h1 className="page-title">
             Event Feedbacks
           </h1>
 
-          <p className="mt-1 text-slate-400">
+          <p className="mt-1 text-muted">
             View all feedbacks event-wise
           </p>
         </div>
 
         <button
           onClick={load}
-          className="rounded-lg border border-slate-700 px-4 py-2 hover:bg-slate-800"
+          className="btn btn-ghost"
         >
           Refresh
         </button>
@@ -141,7 +141,7 @@ export default function HodFeedbacks() {
 
       {feedbackEvents.length ===
       0 ? (
-        <div className="rounded-xl border border-slate-700 bg-slate-900 p-6 text-slate-400">
+        <div className="rounded-xl border border-line bg-surface p-6 text-muted">
           No feedbacks available
         </div>
       ) : (
@@ -153,17 +153,17 @@ export default function HodFeedbacks() {
             ) => (
               <div
                 key={index}
-                className="rounded-xl border border-slate-700 bg-slate-900 p-5"
+                className="rounded-xl border border-line bg-surface p-5"
               >
                 <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
                   <div>
-                    <h2 className="text-xl font-semibold">
+                    <h2 className="text-xl">
                       {
                         item.eventName
                       }
                     </h2>
 
-                    <p className="text-slate-400">
+                    <p className="text-muted">
                       {
                         item.subeventName
                       }
@@ -172,7 +172,7 @@ export default function HodFeedbacks() {
 
                   <div className="flex items-center gap-8">
                     <div>
-                      <p className="text-sm text-slate-400">
+                      <p className="text-sm text-muted">
                         Avg Rating
                       </p>
 
@@ -186,7 +186,7 @@ export default function HodFeedbacks() {
                     </div>
 
                     <div>
-                      <p className="text-sm text-slate-400">
+                      <p className="text-sm text-muted">
                         Feedbacks
                       </p>
 
@@ -203,7 +203,7 @@ export default function HodFeedbacks() {
                           `/coordinator/feedbacks/${item.subeventId}`
                         )
                       }
-                      className="rounded-lg bg-indigo-600 px-4 py-2 font-medium text-white hover:bg-indigo-700"
+                      className="btn btn-primary"
                     >
                       View Feedback
                     </button>
