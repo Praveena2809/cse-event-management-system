@@ -36,81 +36,81 @@
 
 //   return (
 //     <div className="space-y-4">
-//       <h3 className="text-xl font-bold text-slate-900 dark:text-white">Create Main Event</h3>
+//       <h3 className="text-xl text-fg">Create Main Event</h3>
 //       <form onSubmit={onSubmit} className="grid gap-4 md:grid-cols-2">
 //         <div className="md:col-span-2">
-//           <label className="text-sm font-medium">Event Name</label>
+//           <label className="field-label">Event Name</label>
 //           <input
 //             name="name"
 //             value={form.name}
 //             onChange={onChange}
-//             className="mt-1 w-full rounded-md border border-slate-200 bg-white px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-indigo-500 dark:border-slate-800 dark:bg-slate-950"
+//             className="input mt-1 w-full"
 //             required
 //           />
 //         </div>
 //         <div className="md:col-span-2">
-//           <label className="text-sm font-medium">Description</label>
+//           <label className="field-label">Description</label>
 //           <textarea
 //             name="description"
 //             value={form.description}
 //             onChange={onChange}
 //             rows={3}
-//             className="mt-1 w-full rounded-md border border-slate-200 bg-white px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-indigo-500 dark:border-slate-800 dark:bg-slate-950"
+//             className="input mt-1 w-full"
 //             required
 //           />
 //         </div>
 //         <div>
-//           <label className="text-sm font-medium">Date</label>
+//           <label className="field-label">Date</label>
 //           <input
 //             type="date"
 //             name="date"
 //             value={form.date}
 //             onChange={onChange}
-//             className="mt-1 w-full rounded-md border border-slate-200 bg-white px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-indigo-500 dark:border-slate-800 dark:bg-slate-950"
+//             className="input mt-1 w-full"
 //             required
 //           />
 //         </div>
 //         <div>
-//           <label className="text-sm font-medium">Budget Estimate</label>
+//           <label className="field-label">Budget Estimate</label>
 //           <input
 //             name="budgetEstimate"
 //             value={form.budgetEstimate}
 //             onChange={onChange}
-//             className="mt-1 w-full rounded-md border border-slate-200 bg-white px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-indigo-500 dark:border-slate-800 dark:bg-slate-950"
+//             className="input mt-1 w-full"
 //           />
 //         </div>
 //         <div>
-//           <label className="text-sm font-medium">No. of subevents</label>
+//           <label className="field-label">No. of subevents</label>
 //           <input
 //             name="numberOfSubevents"
 //             value={form.numberOfSubevents}
 //             onChange={onChange}
-//             className="mt-1 w-full rounded-md border border-slate-200 bg-white px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-indigo-500 dark:border-slate-800 dark:bg-slate-950"
+//             className="input mt-1 w-full"
 //           />
 //         </div>
 //         <div>
-//           <label className="text-sm font-medium">Poster</label>
+//           <label className="field-label">Poster</label>
 //           <input
 //             type="file"
 //             accept="image/*"
 //             onChange={(e) => setPoster(e.target.files?.[0] || null)}
-//             className="mt-1 w-full rounded-md border border-slate-200 bg-white px-3 py-2 text-sm dark:border-slate-800 dark:bg-slate-950"
+//             className="mt-1 w-full rounded-md border border-line bg-surface px-3 py-2 text-sm"
 //           />
 //         </div>
 //         <div className="md:col-span-2">
-//           <label className="text-sm font-medium">Notes for HOD</label>
+//           <label className="field-label">Notes for HOD</label>
 //           <textarea
 //             name="miscNotesForHod"
 //             value={form.miscNotesForHod}
 //             onChange={onChange}
 //             rows={2}
-//             className="mt-1 w-full rounded-md border border-slate-200 bg-white px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-indigo-500 dark:border-slate-800 dark:bg-slate-950"
+//             className="input mt-1 w-full"
 //           />
 //         </div>
 
 //         <button
 //           disabled={loading}
-//           className="md:col-span-2 rounded-md bg-indigo-600 px-4 py-2 text-sm font-medium text-white hover:bg-indigo-700 disabled:opacity-60"
+//           className="btn btn-primary md:col-span-2"
 //         >
 //           {loading ? "Creating..." : "Create Event"}
 //         </button>
@@ -129,7 +129,6 @@ export default function CreateMainEvent() {
   const [form, setForm] = useState({
     name: "",
     description: "",
-    eventType: "workshop",
     date: "",
     budgetEstimate: "",
     numberOfSubevents: "",
@@ -373,7 +372,6 @@ certificateSettings: {
       setForm({
         name: "",
         description: "",
-        eventType: "workshop",
         date: "",
         budgetEstimate: "",
         numberOfSubevents: "",
@@ -393,7 +391,7 @@ certificateSettings: {
 
   return (
     <div className="space-y-4">
-      <h3 className="text-xl font-bold text-slate-900 dark:text-white">
+      <h3 className="page-title">
         Create Main Event
       </h3>
 
@@ -403,7 +401,7 @@ certificateSettings: {
       >
         {/* Event Name */}
         <div className="md:col-span-2">
-          <label className="text-sm font-medium">
+          <label className="field-label">
             Event Name
           </label>
 
@@ -411,14 +409,14 @@ certificateSettings: {
             name="name"
             value={form.name}
             onChange={onChange}
-            className="mt-1 w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm text-black outline-none focus:ring-2 focus:ring-indigo-500 dark:border-slate-700 dark:bg-slate-900 dark:text-white"
+            className="input mt-1 w-full"
             required
           />
         </div>
 
         {/* Description */}
         <div className="md:col-span-2">
-          <label className="text-sm font-medium">
+          <label className="field-label">
             Description
           </label>
 
@@ -427,36 +425,15 @@ certificateSettings: {
             value={form.description}
             onChange={onChange}
             rows={3}
-            className="mt-1 w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm text-black outline-none focus:ring-2 focus:ring-indigo-500 dark:border-slate-700 dark:bg-slate-900 dark:text-white"
+            className="input mt-1 w-full"
             required
           />
         </div>
 
-        {/* Event Type */}
-        <div>
-          <label className="text-sm font-medium">
-            Event Type
-          </label>
-
-          <select
-            name="eventType"
-            value={form.eventType}
-            onChange={onChange}
-            className="mt-1 w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm text-black outline-none focus:ring-2 focus:ring-indigo-500 dark:border-slate-700 dark:bg-slate-900 dark:text-white"
-          >
-            <option value="workshop">
-              Workshop
-            </option>
-
-            <option value="competitive">
-              Competitive Event
-            </option>
-          </select>
-        </div>
 
         {/* Date */}
         <div>
-          <label className="text-sm font-medium">
+          <label className="field-label">
             Date
           </label>
 
@@ -465,14 +442,14 @@ certificateSettings: {
             name="date"
             value={form.date}
             onChange={onChange}
-            className="mt-1 w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm text-black outline-none focus:ring-2 focus:ring-indigo-500 dark:border-slate-700 dark:bg-slate-900 dark:text-white"
+            className="input mt-1 w-full"
             required
           />
         </div>
 
         {/* Budget */}
         <div>
-          <label className="text-sm font-medium">
+          <label className="field-label">
             Budget Estimate
           </label>
 
@@ -481,13 +458,13 @@ certificateSettings: {
             name="budgetEstimate"
             value={form.budgetEstimate}
             onChange={onChange}
-            className="mt-1 w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm text-black outline-none focus:ring-2 focus:ring-indigo-500 dark:border-slate-700 dark:bg-slate-900 dark:text-white"
+            className="input mt-1 w-full"
           />
         </div>
 
         {/* Subevents */}
         <div>
-          <label className="text-sm font-medium">
+          <label className="field-label">
             No. of Subevents
           </label>
 
@@ -496,7 +473,7 @@ certificateSettings: {
             name="numberOfSubevents"
             value={form.numberOfSubevents}
             onChange={onChange}
-            className="mt-1 w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm text-black outline-none focus:ring-2 focus:ring-indigo-500 dark:border-slate-700 dark:bg-slate-900 dark:text-white"
+            className="input mt-1 w-full"
           />
         </div>
 
@@ -504,7 +481,7 @@ certificateSettings: {
 
         {/* Poster Upload */}
         <div>
-          <label className="text-sm font-medium">
+          <label className="field-label">
             Poster
           </label>
 
@@ -516,13 +493,13 @@ certificateSettings: {
                 e.target.files?.[0] || null
               )
             }
-            className="mt-1 w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm text-black dark:border-slate-700 dark:bg-slate-900 dark:text-white"
+            className="mt-1 w-full rounded-md border border-line-strong bg-surface px-3 py-2 text-sm text-fg"
           />
         </div>
 
         {/* Notes for HOD */}
         <div className="md:col-span-2">
-          <label className="text-sm font-medium">
+          <label className="field-label">
             Notes for HOD
           </label>
 
@@ -531,7 +508,7 @@ certificateSettings: {
             value={form.miscNotesForHod}
             onChange={onChange}
             rows={2}
-            className="mt-1 w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm text-black outline-none focus:ring-2 focus:ring-indigo-500 dark:border-slate-700 dark:bg-slate-900 dark:text-white"
+            className="input mt-1 w-full"
           />
         </div>
 {/* INITIAL SUBEVENTS */}
@@ -545,7 +522,7 @@ certificateSettings: {
     <button
       type="button"
       onClick={addSubevent}
-      className="rounded-md bg-green-600 px-3 py-2 text-white"
+      className="btn btn-success"
     >
       + Add Subevent
     </button>
@@ -556,7 +533,7 @@ certificateSettings: {
       (s, index) => (
         <div
           key={index}
-          className="rounded-xl border border-slate-300 p-4 dark:border-slate-700"
+          className="rounded-xl border border-line-strong p-4"
         >
           <div className="flex justify-between">
             <h5 className="font-semibold">
@@ -573,7 +550,7 @@ certificateSettings: {
                     index
                   )
                 }
-                className="text-red-500"
+                className="text-danger"
               >
                 Remove
               </button>
@@ -590,10 +567,10 @@ certificateSettings: {
                 e.target.value
               )
             }
-            className="mt-3 w-full rounded-md border p-2"
+            className="input mt-3 w-full"
           /> */}
 <div className="md:col-span-2">
-  <label className="text-sm font-medium">
+  <label className="field-label">
     Subevent Name
   </label>
 
@@ -606,11 +583,11 @@ certificateSettings: {
         e.target.value
       )
     }
-    className="mt-1 w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-black dark:border-slate-700 dark:bg-slate-900 dark:text-white"
+    className="input mt-1 w-full"
   />
 </div>
 <div>
-  <label className="text-sm font-medium">
+  <label className="field-label">
     Type
   </label>
 
@@ -623,7 +600,7 @@ certificateSettings: {
         e.target.value
       )
     }
-    className="mt-1 w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-black dark:border-slate-700 dark:bg-slate-900 dark:text-white"
+    className="input mt-1 w-full"
   >
     <option value="workshop">
       Workshop
@@ -646,10 +623,10 @@ certificateSettings: {
                 e.target.value
               )
             }
-            className="mt-3 w-full rounded-md border p-2"
+            className="input mt-3 w-full"
           /> */}
           <div className="md:col-span-2">
-  <label className="text-sm font-medium">
+  <label className="field-label">
     Description
   </label>
 
@@ -663,11 +640,11 @@ certificateSettings: {
         e.target.value
       )
     }
-    className="mt-1 w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-black dark:border-slate-700 dark:bg-slate-900 dark:text-white"
+    className="input mt-1 w-full"
   />
 </div>
 <div>
-  <label className="text-sm font-medium">
+  <label className="field-label">
     Venue
   </label>
 
@@ -680,7 +657,7 @@ certificateSettings: {
         e.target.value
       )
     }
-    className="mt-1 w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-black dark:border-slate-700 dark:bg-slate-900 dark:text-white"
+    className="input mt-1 w-full"
   >
     <option value="">
       Select Venue
@@ -711,10 +688,10 @@ certificateSettings: {
                 e.target.value
               )
             }
-            className="mt-3 w-full rounded-md border p-2"
+            className="input mt-3 w-full"
           /> */}
           <div>
-  <label className="text-sm font-medium">
+  <label className="field-label">
     Start Time
   </label>
 
@@ -728,7 +705,7 @@ certificateSettings: {
         e.target.value
       )
     }
-    className="mt-1 w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-black dark:border-slate-700 dark:bg-slate-900 dark:text-white"
+    className="input mt-1 w-full"
   />
 </div>
 
@@ -742,10 +719,10 @@ certificateSettings: {
                 e.target.value
               )
             }
-            className="mt-3 w-full rounded-md border p-2"
+            className="input mt-3 w-full"
           /> */}
           <div>
-  <label className="text-sm font-medium">
+  <label className="field-label">
     End Time
   </label>
 
@@ -759,7 +736,7 @@ certificateSettings: {
         e.target.value
       )
     }
-    className="mt-1 w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-black dark:border-slate-700 dark:bg-slate-900 dark:text-white"
+    className="input mt-1 w-full"
   />
 </div>
 {/* <div className="md:col-span-2">
@@ -770,7 +747,7 @@ certificateSettings: {
         index
       )
     }
-    className="rounded-md border border-slate-600 px-4 py-2"
+    className="btn btn-ghost"
   >
     Check Venue
     Availability
@@ -784,7 +761,7 @@ certificateSettings: {
         index
       )
     }
-    className="rounded-md border border-slate-600 px-4 py-2"
+    className="btn btn-ghost"
   >
     Check Venue
     Availability
@@ -794,7 +771,7 @@ certificateSettings: {
     index
   ]?.conflicts
     ?.length ? (
-    <p className="mt-2 text-sm text-red-600">
+    <p className="mt-2 text-sm text-danger">
       Conflict! This
       slot is already
       booked. Try
@@ -807,7 +784,7 @@ certificateSettings: {
     !availabilityMap[
       index
     ]?.error ? (
-    <p className="mt-2 text-sm text-emerald-600">
+    <p className="mt-2 text-sm text-success">
       No conflicts
       for selected
       venue.
@@ -819,7 +796,7 @@ certificateSettings: {
   ]
     ?.suggestedAlternateVenues
     ?.length ? (
-    <p className="mt-1 text-xs text-slate-600 dark:text-slate-300">
+    <p className="mt-1 text-xs text-muted">
       Suggested
       alternate
       venues:
@@ -843,7 +820,7 @@ certificateSettings: {
   {availabilityMap[
     index
   ]?.error ? (
-    <p className="mt-2 text-sm text-red-600">
+    <p className="mt-2 text-sm text-danger">
       {
         availabilityMap[
           index
@@ -857,7 +834,7 @@ certificateSettings: {
     index
   ]?.available ===
     true && (
-    <div className="mt-3 text-green-400">
+    <div className="mt-3 text-success">
       Venue Available
     </div>
   )}
@@ -871,7 +848,7 @@ certificateSettings: {
         index
       )
     }
-    className="rounded-md border border-slate-600 px-4 py-2"
+    className="btn btn-ghost"
   >
     Check Venue Availability
   </button>
@@ -879,7 +856,7 @@ certificateSettings: {
   {availabilityMap[
     index
   ]?.conflicts?.length ? (
-    <p className="mt-2 text-sm text-red-600">
+    <p className="mt-2 text-sm text-danger">
       Conflict! This slot is already booked.
       Try another venue or time.
     </p>
@@ -889,7 +866,7 @@ certificateSettings: {
     !availabilityMap[
       index
     ]?.error ? (
-    <p className="mt-2 text-sm text-emerald-600">
+    <p className="mt-2 text-sm text-success">
       No conflicts for selected venue.
     </p>
   ) : null}
@@ -899,7 +876,7 @@ certificateSettings: {
   ]
     ?.suggestedAlternateVenues
     ?.length ? (
-    <p className="mt-1 text-xs text-slate-600 dark:text-slate-300">
+    <p className="mt-1 text-xs text-muted">
       Suggested alternate venues:
       {" "}
       {availabilityMap[
@@ -918,7 +895,7 @@ certificateSettings: {
   {availabilityMap[
     index
   ]?.error ? (
-    <p className="mt-2 text-sm text-red-600">
+    <p className="mt-2 text-sm text-danger">
       {
         availabilityMap[
           index
@@ -933,7 +910,7 @@ certificateSettings: {
  
 
   <div>
-  <label className="text-sm font-medium">
+  <label className="field-label">
     Eligible Years
   </label>
 
@@ -967,7 +944,7 @@ certificateSettings: {
 </div>
 </div>
 <div>
-  <label className="text-sm font-medium">
+  <label className="field-label">
     Max Participants
   </label>
 
@@ -983,11 +960,11 @@ certificateSettings: {
         e.target.value
       )
     }
-    className="mt-1 w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-black dark:border-slate-700 dark:bg-slate-900 dark:text-white"
+    className="input mt-1 w-full"
   />
 </div>
 <div>
-  <label className="text-sm font-medium">
+  <label className="field-label">
     Entry Fee (₹)
   </label>
 
@@ -1001,11 +978,11 @@ certificateSettings: {
         e.target.value
       )
     }
-    className="mt-1 w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-black dark:border-slate-700 dark:bg-slate-900 dark:text-white"
+    className="input mt-1 w-full"
   />
 </div>
 <div>
-  <label className="text-sm font-medium">
+  <label className="field-label">
     Total Sessions / Days
   </label>
 
@@ -1020,12 +997,12 @@ certificateSettings: {
         Number(e.target.value)
       )
     }
-    className="mt-1 w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-black"
+    className="input mt-1 w-full"
   />
 </div>
 
 <div>
-  <label className="text-sm font-medium">
+  <label className="field-label">
     Certificate Eligibility
   </label>
 
@@ -1041,7 +1018,7 @@ certificateSettings: {
         }
       )
     }
-    className="mt-1 w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-black"
+    className="input mt-1 w-full"
   >
     <option value="attendance_once">
       Attend at least one session
@@ -1056,7 +1033,7 @@ certificateSettings: {
 {s.certificateSettings.mode ===
   "attendance_percentage" && (
   <div>
-    <label className="text-sm font-medium">
+    <label className="field-label">
       Required Attendance %
     </label>
 
@@ -1079,7 +1056,7 @@ certificateSettings: {
           }
         )
       }
-      className="mt-1 w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-black"
+      className="input mt-1 w-full"
     />
   </div>
 )}
@@ -1095,10 +1072,10 @@ certificateSettings: {
                 e.target.value
               )
             }
-            className="mt-3 w-full rounded-md border p-2"
+            className="input mt-3 w-full"
           /> */}
 <div>
-  <label className="text-sm font-medium">
+  <label className="field-label">
     Event Manager
   </label>
 
@@ -1113,7 +1090,7 @@ certificateSettings: {
         e.target.value
       )
     }
-    className="mt-1 w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-black dark:border-slate-700 dark:bg-slate-900 dark:text-white"
+    className="input mt-1 w-full"
   />
 </div>
           {/* <input
@@ -1128,10 +1105,10 @@ certificateSettings: {
                 e.target.value
               )
             }
-            className="mt-3 w-full rounded-md border p-2"
+            className="input mt-3 w-full"
           /> */}
           <div>
-  <label className="text-sm font-medium">
+  <label className="field-label">
     Manager Phone
   </label>
 
@@ -1146,11 +1123,11 @@ certificateSettings: {
         e.target.value
       )
     }
-    className="mt-1 w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-black dark:border-slate-700 dark:bg-slate-900 dark:text-white"
+    className="input mt-1 w-full"
   />
 </div>
 <div className="md:col-span-2">
-  <label className="text-sm font-medium">
+  <label className="field-label">
     Prize Pool
   </label>
 
@@ -1163,11 +1140,11 @@ certificateSettings: {
         e.target.value
       )
     }
-    className="mt-1 w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-black dark:border-slate-700 dark:bg-slate-900 dark:text-white"
+    className="input mt-1 w-full"
   />
 </div>
 <div className="md:col-span-2">
-  <label className="text-sm font-medium">
+  <label className="field-label">
     Poster
   </label>
 
@@ -1181,7 +1158,7 @@ certificateSettings: {
         e.target.files[0]
       )
     }
-    className="mt-1 w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-black dark:border-slate-700 dark:bg-slate-900 dark:text-white"
+    className="mt-1 w-full rounded-md border border-line-strong bg-surface px-3 py-2 text-fg"
   />
 </div>
         </div>
@@ -1193,7 +1170,7 @@ certificateSettings: {
         <button
           type="submit"
           disabled={loading}
-          className="md:col-span-2 rounded-md bg-indigo-600 px-4 py-2 text-sm font-medium text-white hover:bg-indigo-700 disabled:opacity-60"
+          className="btn btn-primary md:col-span-2"
         >
           {loading
             ? "Creating..."

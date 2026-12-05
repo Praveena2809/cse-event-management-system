@@ -188,9 +188,27 @@ resubmitEventProposal,
 import {
   protect,
   requireRole,
+  COORDINATOR_ROLES,
 } from "../middleware/authMiddleware.js";
 
-import { upload } from "../utils/upload.js";
+import { upload, imageUpload } from "../utils/upload.js";
+
+import {
+  getCertificateTemplate,
+  previewCertificateTemplate,
+  resetCertificateTemplate,
+  saveCertificateTemplate,
+  uploadCertificateBackground,
+} from "../controllers/certificateTemplateController.js";
+import {
+  getTestResults,
+  saveTestResults,
+  updateTestConfig,
+} from "../controllers/workshopTestController.js";
+import { updateGuestRegistrationConfig } from "../controllers/guestController.js";
+
+// Event managers (coordinators/faculty) and HOD; controllers check ownership
+const EVENT_MANAGER_ROLES = [...COORDINATOR_ROLES, "hod"];
 
 const router =
   express.Router();
@@ -216,36 +234,34 @@ router.get(
 router.get(
   "/me/list",
   protect,
-  requireRole(
-    "coordinator"
-  ),
+  requireRole(...COORDINATOR_ROLES),
   listMyEvents
 );
 router.get(
   "/:id/edit",
   protect,
-  requireRole("coordinator"),
+  requireRole(...COORDINATOR_ROLES),
   getEventForEdit
 );
 
 router.put(
   "/:id/resubmit",
   protect,
-  requireRole("coordinator"),
+  requireRole(...COORDINATOR_ROLES),
   upload.any(),
   resubmitEventProposal
 );
 router.post(
   "/",
   protect,
-  requireRole("coordinator"),
+  requireRole(...COORDINATOR_ROLES),
   upload.any(),
   createMainEvent
 );
 router.put(
   "/:id",
   protect,
-  requireRole("coordinator"),
+  requireRole(...COORDINATOR_ROLES),
   upload.any(),
   updateMainEvent
 );
@@ -253,9 +269,7 @@ router.put(
 router.post(
   "/:eventId/subevents",
   protect,
-  requireRole(
-    "coordinator"
-  ),
+  requireRole(...COORDINATOR_ROLES),
   upload.single(
     "poster"
   ),
@@ -264,9 +278,7 @@ router.post(
 router.put(
   "/subevents/:id",
   protect,
-  requireRole(
-    "coordinator"
-  ),
+  requireRole(...COORDINATOR_ROLES),
   updateSubevent
 );
 
@@ -277,9 +289,7 @@ router.put(
 router.get(
   "/export-participants/:subeventId",
   protect,
-  requireRole(
-    "coordinator"
-  ),
+  requireRole(...COORDINATOR_ROLES),
   exportParticipants
 );
 
@@ -290,9 +300,7 @@ router.get(
 router.patch(
   "/subevents/:id/winners",
   protect,
-  requireRole(
-    "coordinator"
-  ),
+  requireRole(...COORDINATOR_ROLES),
   updateWinners
 );
 
@@ -303,9 +311,7 @@ router.patch(
 router.patch(
   "/subevents/:id/toggle-registration",
   protect,
-  requireRole(
-    "coordinator"
-  ),
+  requireRole(...COORDINATOR_ROLES),
   toggleRegistrationStatus
 );
 
@@ -316,18 +322,14 @@ router.patch(
 router.patch(
   "/:id/open-attendance",
   protect,
-  requireRole(
-    "coordinator"
-  ),
+  requireRole(...COORDINATOR_ROLES),
   openAttendance
 );
 
 router.patch(
   "/:id/close-attendance",
   protect,
-  requireRole(
-    "coordinator"
-  ),
+  requireRole(...COORDINATOR_ROLES),
   closeAttendance
 );
 
@@ -339,9 +341,7 @@ router.patch(
 router.patch(
   "/:id/request-cancel",
   protect,
-  requireRole(
-    "coordinator"
-  ),
+  requireRole(...COORDINATOR_ROLES),
   requestCancellation
 );
 
@@ -364,9 +364,7 @@ router.patch(
 router.patch(
   "/:id/request-reschedule",
   protect,
-  requireRole(
-    "coordinator"
-  ),
+  requireRole(...COORDINATOR_ROLES),
   requestReschedule
 );
 
@@ -436,6 +434,82 @@ router.post(
     "hod"
   ),
   rejectSubevent
+);
+
+//
+// GUEST REGISTRATION SETTINGS (per subevent)
+//
+
+router.patch(
+  "/subevents/:id/guest-registration",
+  protect,
+  requireRole(...EVENT_MANAGER_ROLES),
+  updateGuestRegistrationConfig
+);
+
+//
+// WORKSHOP TEST ELIGIBILITY (per workshop)
+//
+
+router.patch(
+  "/subevents/:id/test-config",
+  protect,
+  requireRole(...EVENT_MANAGER_ROLES),
+  updateTestConfig
+);
+
+router.get(
+  "/subevents/:id/test-results",
+  protect,
+  requireRole(...EVENT_MANAGER_ROLES),
+  getTestResults
+);
+
+router.put(
+  "/subevents/:id/test-results",
+  protect,
+  requireRole(...EVENT_MANAGER_ROLES),
+  saveTestResults
+);
+
+//
+// CERTIFICATE TEMPLATES (per event)
+//
+
+router.get(
+  "/:id/certificate-template",
+  protect,
+  requireRole(...EVENT_MANAGER_ROLES),
+  getCertificateTemplate
+);
+
+router.put(
+  "/:id/certificate-template",
+  protect,
+  requireRole(...EVENT_MANAGER_ROLES),
+  saveCertificateTemplate
+);
+
+router.delete(
+  "/:id/certificate-template",
+  protect,
+  requireRole(...EVENT_MANAGER_ROLES),
+  resetCertificateTemplate
+);
+
+router.post(
+  "/:id/certificate-template/preview",
+  protect,
+  requireRole(...EVENT_MANAGER_ROLES),
+  previewCertificateTemplate
+);
+
+router.post(
+  "/:id/certificate-template/background",
+  protect,
+  requireRole(...EVENT_MANAGER_ROLES),
+  imageUpload.single("background"),
+  uploadCertificateBackground
 );
 
 //

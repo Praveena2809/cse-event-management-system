@@ -1,6 +1,6 @@
 import crypto from "crypto";
 import { validationResult } from "express-validator";
-import { User } from "../models/User.js";
+import { User, STUDENT_YEARS, PASSED_OUT } from "../models/User.js";
 import { asyncHandler } from "../utils/asyncHandler.js";
 import { signToken } from "../utils/token.js";
 import { sendEmail } from "../utils/email.js";
@@ -18,10 +18,14 @@ const okUser = (user) => ({
   phone: user.phone,
   registerNumber: user.registerNumber,
   year: user.year,
+  section: user.section,
+  passedOutAt: user.passedOutAt,
   department: user.department,
   collegeName: user.collegeName,
   isEmailVerified: user.isEmailVerified,
 });
+
+const cleanSection = (v) => (typeof v === "string" ? v.trim().toUpperCase().slice(0, 10) : undefined);
 
 export const registerParticipant = asyncHandler(async (req, res) => {
   const errors = validationResult(req);
@@ -30,7 +34,12 @@ export const registerParticipant = asyncHandler(async (req, res) => {
     throw new Error(errors.array()[0].msg);
   }
 
-  const { name, email, password, registerNumber, year, department, phone, collegeName } = req.body;
+  const { name, email, password, registerNumber, year, department, phone, collegeName, section } = req.body;
+
+  if (year && !STUDENT_YEARS.includes(String(year))) {
+    res.status(400);
+    throw new Error("Year must be between 1 and 4");
+  }
 
   if (!collegeName || collegeName.trim() === "") {
     res.status(400);
@@ -53,6 +62,7 @@ export const registerParticipant = asyncHandler(async (req, res) => {
     role: "participant",
     registerNumber,
     year,
+    section: cleanSection(section),
     department,
     phone,
     collegeName: collegeName.trim(),
@@ -132,10 +142,24 @@ export const updateMe = asyncHandler(async (req, res) => {
     throw new Error("User not found");
   }
 
+  // Year is promoted automatically each academic year (utils/academicYear.js);
+  // students may correct it while studying, but not after passing out.
+  if (req.body.year !== undefined && String(req.body.year) !== String(user.year ?? "")) {
+    if (user.year === PASSED_OUT) {
+      res.status(400);
+      throw new Error("Passed-out students cannot change their year");
+    }
+    if (req.body.year !== "" && !STUDENT_YEARS.includes(String(req.body.year))) {
+      res.status(400);
+      throw new Error("Year must be between 1 and 4");
+    }
+  }
+
   const allowed = ["name", "phone", "year", "department", "collegeName"];
   for (const k of allowed) {
-    if (req.body[k] !== undefined) user[k] = req.body[k];
+    if (req.body[k] !== undefined && !(k === "year" && user.year === PASSED_OUT)) user[k] = req.body[k];
   }
+  if (req.body.section !== undefined) user.section = cleanSection(req.body.section);
   await user.save();
   res.json({ user: okUser(user) });
 });

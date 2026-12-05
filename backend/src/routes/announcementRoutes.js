@@ -4,11 +4,13 @@ import {
   createAnnouncement,
   getAnnouncements,
   deleteAnnouncement,
+  getAnnouncementById,
 } from "../controllers/announcementController.js";
 
 import {
     protect,
     requireRole,
+    COORDINATOR_ROLES,
   } from "../middleware/authMiddleware.js";
 
 const router =
@@ -25,11 +27,18 @@ router.get(
   protect,
   getAnnouncements
 );
+// Same visibility rules as the list; not-visible => 404
+router.get(
+  "/:id",
+  protect,
+  getAnnouncementById
+);
+
 router.delete(
     "/:id",
     protect,
     requireRole(
-      "coordinator",
+      ...COORDINATOR_ROLES,
       "hod",
       "admin"
     ),

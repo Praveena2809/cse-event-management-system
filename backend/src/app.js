@@ -70,6 +70,7 @@ import coordinatorApplicationRoutes from "./routes/coordinatorApplicationRoutes.
 import adminRoutes from "./routes/adminRoutes.js";
 import announcementRoutes from "./routes/announcementRoutes.js";
 import leaderboardRoutes from "./routes/leaderboardRoutes.js";
+import guestRoutes from "./routes/guestRoutes.js";
 
 export const app = express();
 
@@ -154,6 +155,12 @@ app.use(
 app.use(
   "/api/leaderboard",
   leaderboardRoutes
+);
+
+// Public guest (other-college) registration & token-based access
+app.use(
+  "/api/guest",
+  guestRoutes
 );
 
 // Error handlers

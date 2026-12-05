@@ -12,9 +12,21 @@ const certificateSchema = new mongoose.Schema(
     issuedAt: { type: Date, default: Date.now },
     pdfUrl: { type: String }, // could be Cloudinary URL or app URL
     verificationToken: { type: String, required: true, unique: true },
+
+    // Template version pinned when the certificate was issued.
+    // null => the built-in default layout. Editing an event's template later
+    // creates a new version, so issued certificates never change.
+    template: { type: mongoose.Schema.Types.ObjectId, ref: "CertificateTemplate", default: null },
+
+    // Values printed on the certificate, frozen at issue time.
+    snapshot: {
+      participantName: { type: String },
+      eventName: { type: String },
+      subeventName: { type: String },
+      dateText: { type: String },
+    },
   },
   { timestamps: true }
 );
 
 export const Certificate = mongoose.model("Certificate", certificateSchema);
-

@@ -2,6 +2,7 @@ import { getTransporter } from "../config/mailer.js";
 
 export const sendEmail = async ({
   to,
+  bcc,
   subject,
   text = "",
   html = "",
@@ -16,6 +17,7 @@ export const sendEmail = async ({
         from:
           process.env.EMAIL_FROM,
         to,
+        bcc,
         subject,
         text,
         html,

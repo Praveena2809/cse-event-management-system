@@ -314,6 +314,9 @@ import { Event } from "../models/Event.js";
 import { User } from "../models/User.js";
 import { sendEmail } from "../utils/email.js";
 import { Venue } from "../models/Venue.js";
+import { getOrIssueCertificate, sendCertificatePdf } from "../utils/certificateService.js";
+import { evaluateCertificateEligibility } from "../utils/certificateEligibility.js";
+import { isValidId, loadManagedSubevent } from "../utils/eventAccess.js";
 const buildApiUrl = (path = "/") => {
   const base =
     process.env.API_URL ||
@@ -1166,6 +1169,28 @@ export const verifyRazorpayPayment =
 
         reg.feedback =
           feedback || null;
+
+        // Certificate eligibility summary (backend re-checks on download)
+        if (reg.subevent) {
+          const attendanceCount =
+            await Attendance.countDocuments({
+              registration: reg._id,
+            });
+          const eligibility =
+            evaluateCertificateEligibility({
+              registration: reg,
+              subevent: reg.subevent,
+              attendanceCount,
+            });
+          reg.certificateStatus = {
+            issued: !!reg.certificate,
+            // already-issued certificates always remain downloadable
+            canDownload: !!reg.certificate || eligibility.eligible,
+            reason: eligibility.eligible ? "" : eligibility.reason,
+            attendancePercentage: eligibility.attendancePercentage,
+            test: eligibility.test,
+          };
+        }
       }
 
       res.json({
@@ -1211,21 +1236,34 @@ export const getSubeventRegistrations =
       subeventId,
     } = req.params;
 
+    // Only the event's managers, HOD and admin may see participant data
+    await loadManagedSubevent(req, res, subeventId, {
+      allowAdmin: true,
+    });
+
+    const filter = {
+      subevent:
+        subeventId,
+      status: {
+        $in: [
+          "registered",
+          "paid",
+          "attended",
+        ],
+      },
+    };
+
+    // ?type=guest | student
+    if (req.query.type === "guest") filter.isGuest = true;
+    if (req.query.type === "student") filter.isGuest = { $ne: true };
+
     const registrations =
-      await Registration.find({
-        subevent:
-          subeventId,
-        status: {
-          $in: [
-            "registered",
-            "paid",
-            "attended",
-          ],
-        },
-      }).populate(
-        "participant",
-        "name email registerNumber"
-      );
+      await Registration.find(filter)
+        .select("-guestAccessTokenHash")
+        .populate(
+          "participant",
+          "name email registerNumber"
+        );
 
     res.json({
       registrations,
@@ -1491,12 +1529,15 @@ if (existingAttendance) {
     new: true,
   }
   );
-  await User.findByIdAndUpdate(
-    registration.participant,
-    {
-      $inc: { points: 5 },
-    }
-  );
+  // Guests are temporary participants: no leaderboard points
+  if (registration.participant) {
+    await User.findByIdAndUpdate(
+      registration.participant,
+      {
+        $inc: { points: 5 },
+      }
+    );
+  }
   if (
   registration.status === "payment_pending"
 ) {
@@ -1761,284 +1802,31 @@ export const submitFeedback =
 
 export const downloadCertificate =
   asyncHandler(async (req, res) => {
-    const {
-      registrationId,
-    } = req.params;
+    const { registrationId } = req.params;
 
-    const reg =
-      await Registration.findById(
-        registrationId
-      )
-        .populate(
-          "participant",
-          "name"
-        )
-        .populate({
-          path:
-            "subevent",
-          populate: [
-            {
-              path:
-                "event",
-              select:
-                "name date",
-            },
-          ],
-        });
-
-    const sub =
-      reg.subevent;
-
-    const isWorkshop =
-      sub.type ===
-      "workshop";
-
-    const isCompetitive =
-      sub.type ===
-      "competitive";
-
-    let certificateType =
-      "attendee";
-
-    let position;
-// Multi-session attendance check
-
-const attendanceCount =
-  await Attendance.countDocuments({
-    registration: reg._id,
-  });
-
-const totalSessions =
-  sub.totalSessions || 1;
-
-const certificateMode =
-  sub.certificateSettings?.mode ||
-  "attendance_once";
-
-const minimumPercentage =
-  sub.certificateSettings
-    ?.minimumPercentage || 80;
-    // if (isWorkshop) {
-    //   if (
-    //     reg.status !==
-    //     "attended"
-    //   ) {
-    //     throw new Error(
-    //       "Workshop certificate only for attendees"
-    //     );
-    //   }
-    // }
-    
-   // Certificate eligibility validation
-
-if (
-  certificateMode ===
-  "attendance_once"
-) {
-
-  if (
-    attendanceCount < 1
-  ) {
-    throw new Error(
-      "Attend at least one session to download certificate"
-    );
-  }
-
-}
-
-else if (
-  certificateMode ===
-  "attendance_percentage"
-) {
-
-  const percentage =
-    (
-      attendanceCount /
-      totalSessions
-    ) * 100;
-
-  if (
-    percentage <
-    minimumPercentage
-  ) {
-    throw new Error(
-      `Certificate requires ${minimumPercentage}% attendance. Current attendance: ${percentage.toFixed(
-        0
-      )}%`
-    );
-  }
-// Decide certificate type AFTER eligibility is confirmed
-
-if (sub.type === "competitive") {
-
-  const isWinner =
-    String(sub.winnerRegistration || "") ===
-    String(reg._id);
-
-  const isRunner =
-    String(sub.runnerRegistration || "") ===
-    String(reg._id);
-
-  if (isWinner) {
-    certificateType = "winner";
-    position = "1st";
-  } else if (isRunner) {
-    certificateType = "runner";
-    position = "2nd";
-  } else {
-    certificateType = "attendee";
-    position = undefined;
-  }
-
-} else {
-
-  certificateType = "attendee";
-  position = undefined;
-
-}
-}
-    // else if (
-    //   isCompetitive
-    // ) {
-    //   if (
-    //     reg.status !==
-    //     "attended"
-    //   ) {
-    //     throw new Error(
-    //       "Certificate available only for attendees"
-    //     );
-    //   }
-
-    //   const isWinner =
-    //     String(
-    //       sub.winnerRegistration ||
-    //         ""
-    //     ) ===
-    //     String(reg._id);
-
-    //   const isRunner =
-    //     String(
-    //       sub.runnerRegistration ||
-    //         ""
-    //     ) ===
-    //     String(reg._id);
-
-    //   if (isWinner) {
-    //     certificateType =
-    //       "winner";
-    //     position = "1st";
-    //   } else if (
-    //     isRunner
-    //   ) {
-    //     certificateType =
-    //       "runner";
-    //     position = "2nd";
-    //   } else {
-    //     certificateType =
-    //       "attendee";
-    //   }
-    // }
-    console.log("REG ID:", String(reg._id));
-console.log(
-  "WINNER ID:",
-  String(sub.winnerRegistration || "")
-);
-
-console.log(
-  "RUNNER ID:",
-  String(sub.runnerRegistration || "")
-);
-
-console.log(
-  "IS WINNER:",
-  String(sub.winnerRegistration || "") ===
-    String(reg._id)
-);
-    let cert = await Certificate.findOne({
-      registration: reg._id,
-    });
-    
-    if (!cert) {
-      cert = await Certificate.create({
-        registration: reg._id,
-        certificateType,
-        position,
-        verificationToken:
-          crypto.randomBytes(16).toString("hex"),
-      });
-    } else {
-      cert.certificateType = certificateType;
-      cert.position = position;
-      await cert.save();
+    if (!isValidId(registrationId)) {
+      res.status(400);
+      throw new Error("Invalid registration id");
     }
-    // let cert =
-    //   await Certificate.findOne(
-    //     {
-    //       registration:
-    //         reg._id,
-    //     }
-    //   );
 
-    // if (!cert) {
-    //   cert =
-    //     await Certificate.create(
-    //       {
-    //         registration:
-    //           reg._id,
-    //         certificateType,
-    //         position,
-    //         verificationToken:
-    //           crypto
-    //             .randomBytes(
-    //               16
-    //             )
-    //             .toString(
-    //               "hex"
-    //             ),
-    //       }
-    //     );
-    // }
+    const reg = await Registration.findById(registrationId).select("participant isGuest");
 
-    const verificationUrl =
-      buildApiUrl(
-        `/api/registrations/certificates/verify/${cert.verificationToken}`
-      );
+    if (!reg) {
+      res.status(404);
+      throw new Error("Registration not found");
+    }
 
-    const dateText =
-      new Date(
-        sub.event.date
-      ).toLocaleDateString(
-        "en-IN"
-      );
+    // Users may only download their own certificates
+    if (reg.isGuest || String(reg.participant) !== String(req.user._id)) {
+      res.status(403);
+      throw new Error("You can only download your own certificates");
+    }
 
-    const pdfBuffer =
-      await generateCertificatePdfBuffer(
-        {
-          participantName:
-            reg.participant
-              .name,
-          eventName:
-            sub.event.name,
-          subeventName:
-            sub.name,
-          certificateType,
-          position,
-          dateText,
-          verificationUrl,
-        }
-      );
+    // Eligibility (attendance, workshop test, winner/runner) is checked
+    // by the certificate service before any new certificate is generated.
+    const { cert } = await getOrIssueCertificate(registrationId);
 
-    res.setHeader(
-      "Content-Type",
-      "application/pdf"
-    );
-
-    res.setHeader(
-      "Content-Disposition",
-      `attachment; filename="certificate-${reg._id}.pdf"`
-    );
-
-    res.end(pdfBuffer);
+    await sendCertificatePdf(res, cert, registrationId);
   });
 
 export const verifyCertificate =

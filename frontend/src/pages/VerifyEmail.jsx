@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { api } from "../services/api";
+import AuthShell from "../components/ui/AuthShell";
 
 function useQuery() {
   const { search } = useLocation();
@@ -26,21 +27,21 @@ export default function VerifyEmail() {
     })();
   }, [token]);
 
+  const badge =
+    status === "success" ? "badge-success" : status === "error" ? "badge-danger" : "badge-accent";
+
   return (
-    <div className="mx-auto max-w-md rounded-2xl border border-slate-200 bg-white p-6 dark:border-slate-800 dark:bg-slate-950">
-      <h2 className="text-2xl font-bold text-slate-900 dark:text-white">Email Verification</h2>
-      <p className="mt-3 text-sm text-slate-600 dark:text-slate-300">
-        {status === "verifying" ? "Verifying..." : message}
-      </p>
-      <div className="mt-5">
-      <Link
-  to="/login/participant"
-  className="text-indigo-600 hover:underline"
->
-  Go to Login
-</Link>
+    <AuthShell windowTitle="verify.sys" eyebrow="// Email verification" title="Verify email">
+      <div className="space-y-6" aria-live="polite">
+        <span className={`badge ${badge}`}>
+          {status === "verifying" && <span className="dot dot-live" />}
+          {status === "verifying" ? "Verifying" : status === "success" ? "Verified" : "Failed"}
+        </span>
+        <p className="text-[15px] text-fg-2">{status === "verifying" ? "Checking your verification link…" : message}</p>
+        <Link to="/login/participant" className="btn btn-primary">
+          Go to login <span className="btn-arrow">→</span>
+        </Link>
       </div>
-    </div>
+    </AuthShell>
   );
 }
-

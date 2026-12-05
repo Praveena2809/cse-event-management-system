@@ -6,7 +6,10 @@
   "scripts": {
     "dev": "nodemon src/index.js",
     "start": "node src/index.js",
-    "seed": "node scripts/seed.js"
+    "seed": "node scripts/seed.js",
+    "test": "node --test --test-reporter=spec \"tests/*.test.js\"",
+    "migrate:registration-indexes": "node scripts/migrate-registration-indexes.js",
+    "migrate:coordinator-applications": "node scripts/migrate-coordinator-applications.js"
   },
   "keywords": [],
   "author": "",

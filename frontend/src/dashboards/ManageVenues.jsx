@@ -29,29 +29,29 @@ export default function ManageVenues() {
 
   return (
     <div className="space-y-6">
-      <h3 className="text-xl font-bold text-slate-900 dark:text-white">Manage Venues</h3>
+      <h3 className="page-title">Manage Venues</h3>
 
-      <form onSubmit={create} className="grid gap-3 rounded-xl border border-slate-200 bg-slate-50 p-4 dark:border-slate-800 dark:bg-slate-900 md:grid-cols-4">
+      <form onSubmit={create} className="grid gap-3 rounded-xl border border-line bg-surface-2 p-4 md:grid-cols-4">
         <input
           placeholder="Venue name"
           value={form.name}
           onChange={(e) => setForm((f) => ({ ...f, name: e.target.value }))}
-          className="rounded-md border border-slate-200 bg-white px-3 py-2 text-sm dark:border-slate-800 dark:bg-slate-950"
+          className="input"
           required
         />
         <input
           placeholder="Location"
           value={form.location}
           onChange={(e) => setForm((f) => ({ ...f, location: e.target.value }))}
-          className="rounded-md border border-slate-200 bg-white px-3 py-2 text-sm dark:border-slate-800 dark:bg-slate-950"
+          className="input"
         />
         <input
           placeholder="Capacity"
           value={form.capacity}
           onChange={(e) => setForm((f) => ({ ...f, capacity: e.target.value }))}
-          className="rounded-md border border-slate-200 bg-white px-3 py-2 text-sm dark:border-slate-800 dark:bg-slate-950"
+          className="input"
         />
-        <button className="rounded-md bg-indigo-600 px-3 py-2 text-sm font-medium text-white hover:bg-indigo-700">
+        <button className="btn btn-primary">
           Add Venue
         </button>
         <textarea
@@ -59,17 +59,17 @@ export default function ManageVenues() {
           value={form.notes}
           onChange={(e) => setForm((f) => ({ ...f, notes: e.target.value }))}
           rows={2}
-          className="md:col-span-4 rounded-md border border-slate-200 bg-white px-3 py-2 text-sm dark:border-slate-800 dark:bg-slate-950"
+          className="input md:col-span-4"
         />
       </form>
 
       <div className="grid gap-3 md:grid-cols-2">
         {venues.map((v) => (
-          <div key={v._id} className="rounded-xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-950">
-            <p className="font-semibold text-slate-900 dark:text-white">{v.name}</p>
-            <p className="text-sm text-slate-600 dark:text-slate-300">{v.location}</p>
-            <p className="mt-1 text-xs text-slate-500">Capacity: {v.capacity || 0}</p>
-            {v.notes ? <p className="mt-2 text-xs text-slate-500">{v.notes}</p> : null}
+          <div key={v._id} className="rounded-xl border border-line bg-surface p-4">
+            <p className="font-semibold text-fg">{v.name}</p>
+            <p className="text-sm text-muted">{v.location}</p>
+            <p className="mt-1 text-xs text-muted">Capacity: {v.capacity || 0}</p>
+            {v.notes ? <p className="mt-2 text-xs text-muted">{v.notes}</p> : null}
           </div>
         ))}
       </div>

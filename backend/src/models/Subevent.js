@@ -127,7 +127,72 @@ certificateSettings: {
     type: Number,
     default: 80,
   },
+
+  // Workshop test eligibility (workshops only).
+  // When testRequired is false the attendance rules above apply unchanged.
+  testRequired: {
+    type: Boolean,
+    default: false,
+  },
+
+  maxMarks: {
+    type: Number,
+    default: 100,
+    min: 1,
+    max: 1000,
+  },
+
+  passMarks: {
+    type: Number,
+    default: 40,
+    min: 0,
+    max: 1000,
+  },
 },
+
+      // Temporary guest registration for students of other colleges
+      guestRegistration: {
+        enabled: {
+          type: Boolean,
+          default: false,
+        },
+        opensAt: {
+          type: Date,
+          default: null,
+        },
+        closesAt: {
+          type: Date,
+          default: null,
+        },
+        // Extra event-specific questions shown on the guest form
+        extraFields: [
+          {
+            _id: false,
+            label: {
+              type: String,
+              trim: true,
+              maxlength: 100,
+            },
+            required: {
+              type: Boolean,
+              default: false,
+            },
+          },
+        ],
+      },
+
+      // Initial subevents are created with the main event proposal;
+      // later ones are reviewed individually by the HOD.
+      isInitialProposal: {
+        type: Boolean,
+        default: false,
+      },
+
+      rejectionReason: {
+        type: String,
+        default: "",
+      },
+
       eventManager: {
         type: String,
       },

@@ -64,13 +64,13 @@
 //   };
 
 //   return (
-//     <div className="mx-auto max-w-md space-y-6 rounded-xl bg-white p-6 shadow-md dark:bg-slate-900">
+//     <div className="mx-auto max-w-md space-y-6 rounded-xl bg-surface p-6 shadow-md">
 //       <div>
-//         <h2 className="text-3xl font-bold text-slate-900 dark:text-white">
+//         <h2 className="text-3xl text-fg">
 //           {role.charAt(0).toUpperCase() + role.slice(1)} Login
 //         </h2>
 
-//         <p className="mt-1 text-slate-600 dark:text-slate-300">
+//         <p className="mt-1 text-muted">
 //           Login as {role}
 //         </p>
 //       </div>
@@ -78,7 +78,7 @@
 //       <form onSubmit={handleSubmit} className="space-y-4">
 //         {/* Email */}
 //         <div>
-//           <label className="mb-1 block text-sm font-medium text-slate-700 dark:text-slate-300">
+//           <label className="field-label mb-1">
 //             Email
 //           </label>
 
@@ -87,14 +87,14 @@
 //             placeholder="Enter email"
 //             value={email}
 //             onChange={(e) => setEmail(e.target.value)}
-//             className="w-full rounded-md border border-slate-300 bg-white px-4 py-3 text-black placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500 dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+//             className="input w-full"
 //             required
 //           />
 //         </div>
 
 //         {/* Password */}
 //         <div>
-//           <label className="mb-1 block text-sm font-medium text-slate-700 dark:text-slate-300">
+//           <label className="field-label mb-1">
 //             Password
 //           </label>
 
@@ -103,7 +103,7 @@
 //             placeholder="Enter password"
 //             value={password}
 //             onChange={(e) => setPassword(e.target.value)}
-//             className="w-full rounded-md border border-slate-300 bg-white px-4 py-3 text-black placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500 dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+//             className="input w-full"
 //             required
 //           />
 //         </div>
@@ -111,7 +111,7 @@
 //         <button
 //           type="submit"
 //           disabled={loading}
-//           className="w-full rounded-md bg-indigo-600 px-5 py-3 font-medium text-white hover:bg-indigo-700 disabled:opacity-50"
+//           className="btn btn-primary w-full"
 //         >
 //           {loading
 //             ? "Logging in..."
@@ -213,9 +213,9 @@
 //   };
 
 //   return (
-//     <div className="mx-auto max-w-md space-y-6 rounded-xl bg-white p-6 shadow-md dark:bg-slate-900">
+//     <div className="mx-auto max-w-md space-y-6 rounded-xl bg-surface p-6 shadow-md">
 //       <div>
-//         <h2 className="text-3xl font-bold text-slate-900 dark:text-white">
+//         <h2 className="text-3xl text-fg">
 //           {role
 //             .charAt(0)
 //             .toUpperCase() +
@@ -223,7 +223,7 @@
 //           Login
 //         </h2>
 
-//         <p className="mt-1 text-slate-600 dark:text-slate-300">
+//         <p className="mt-1 text-muted">
 //           Login as {role}
 //         </p>
 //       </div>
@@ -236,7 +236,7 @@
 //       >
 //         {/* Email */}
 //         <div>
-//           <label className="mb-1 block text-sm font-medium text-slate-700 dark:text-slate-300">
+//           <label className="field-label mb-1">
 //             Email
 //           </label>
 
@@ -251,14 +251,14 @@
 //                 e.target.value
 //               )
 //             }
-//             className="w-full rounded-md border border-slate-300 bg-white px-4 py-3 text-black placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500 dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+//             className="input w-full"
 //             required
 //           />
 //         </div>
 
 //         {/* Password */}
 //         <div>
-//           <label className="mb-1 block text-sm font-medium text-slate-700 dark:text-slate-300">
+//           <label className="field-label mb-1">
 //             Password
 //           </label>
 
@@ -273,7 +273,7 @@
 //                 e.target.value
 //               )
 //             }
-//             className="w-full rounded-md border border-slate-300 bg-white px-4 py-3 text-black placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500 dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+//             className="input w-full"
 //             required
 //           />
 //         </div>
@@ -283,7 +283,7 @@
 //           disabled={
 //             loading
 //           }
-//           className="w-full rounded-md bg-indigo-600 px-5 py-3 font-medium text-white hover:bg-indigo-700 disabled:opacity-50"
+//           className="btn btn-primary w-full"
 //         >
 //           {loading
 //             ? "Logging in..."
@@ -294,12 +294,12 @@
 //       {/* SIGN UP LINK */}
 //       {role ===
 //         "participant" && (
-//         <div className="text-center text-sm text-slate-600 dark:text-slate-300">
+//         <div className="text-center text-sm text-muted">
 //           Don’t have an
 //           account?{" "}
 //           <Link
 //             to="/register"
-//             className="font-medium text-indigo-600 hover:underline"
+//             className="link"
 //           >
 //             Sign Up
 //           </Link>
@@ -318,194 +318,135 @@ import toast from "react-hot-toast";
 
 import LoginLanding from "./LoginLanding";
 import { useAuth } from "../context/AuthContext";
+import AuthShell from "../components/ui/AuthShell";
+import PasswordInput from "../components/ui/PasswordInput";
+
+const ROLE_TITLES = {
+  student: "Student",
+  participant: "Student",
+  faculty: "Faculty",
+  hod: "HOD",
+  admin: "Admin",
+  coordinator: "Coordinator",
+};
 
 export default function Login() {
   const { role } = useParams();
-  console.log("ROLE =", role);
   const navigate = useNavigate();
   const { login } = useAuth();
 
-  const [email, setEmail] =
-    useState("");
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [loading, setLoading] = useState(false);
 
-  const [password, setPassword] =
-    useState("");
-
-  const [loading, setLoading] =
-    useState(false);
-
-  // No role selected
   if (!role) {
     return <LoginLanding />;
   }
 
-  const handleSubmit = async (
-    e
-  ) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
 
     try {
       setLoading(true);
 
-      // PASS ROLE TO LOGIN
-      const user = await login(
-        email,
-        password,
-        role
-      );
+      const user = await login(email, password, role);
 
-      toast.success(
-        "Login successful"
-      );
+      toast.success("Login successful");
 
-      // NAVIGATE BASED ON SELECTED PAGE ROLE
       if (user.role === "coordinator") {
         navigate("/select-mode");
-      }
-      else if (user.role === "participant") {
+      } else if (user.role === "faculty") {
+        navigate("/dashboard/coordinator");
+      } else if (user.role === "participant") {
         navigate("/dashboard/participant");
-      }
-      else if (user.role === "hod") {
+      } else if (user.role === "hod") {
         navigate("/dashboard/hod");
-      }
-      else if (user.role === "admin") {
+      } else if (user.role === "admin") {
         navigate("/dashboard/admin");
-      }
-      else {
+      } else {
         navigate("/");
       }
-      // switch (role) {
-      //   case "participant":
-      //     navigate(
-      //       "/dashboard/participant"
-      //     );
-      //     break;
-
-      //   case "coordinator":
-      //     navigate(
-      //       "/dashboard/coordinator"
-      //     );
-      //     break;
-
-      //   case "hod":
-      //     navigate(
-      //       "/dashboard/hod"
-      //     );
-      //     break;
-
-      //   case "admin":
-      //     navigate(
-      //       "/dashboard/admin"
-      //     );
-      //     break;
-
-      //   default:
-      //     navigate("/");
-      // }
     } catch (err) {
       console.error(err);
 
-      toast.error(
-        err?.response?.data
-          ?.message ||
-          "Invalid credentials"
-      );
+      toast.error(err?.response?.data?.message || "Invalid credentials");
     } finally {
       setLoading(false);
     }
   };
 
+  const roleTitle = ROLE_TITLES[role] || role.charAt(0).toUpperCase() + role.slice(1);
+  const isStudent = role === "participant" || role === "student";
+
   return (
-    <div className="mx-auto max-w-md space-y-6 rounded-xl bg-white p-6 shadow-md dark:bg-slate-900">
-      <div>
-        <h2 className="text-3xl font-bold text-slate-900 dark:text-white">
-          {role
-            .charAt(0)
-            .toUpperCase() +
-            role.slice(1)}{" "}
-          Login
-        </h2>
-
-        <p className="mt-1 text-slate-600 dark:text-slate-300">
-          Login as {role}
-        </p>
-      </div>
-
-      <form
-        onSubmit={
-          handleSubmit
-        }
-        className="space-y-4"
-      >
-        {/* Email */}
+    <AuthShell
+      windowTitle={`login.${role}`}
+      eyebrow={`// ${roleTitle} access`}
+      title={`${roleTitle} login`}
+      subtitle={`Sign in with your ${roleTitle.toLowerCase()} account credentials.`}
+      footer={
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          {isStudent ? (
+            <span>
+              Don&apos;t have an account?{" "}
+              <Link to="/register" className="link">
+                Sign up
+              </Link>
+            </span>
+          ) : (
+            <Link to="/login" className="link">
+              ← Choose another role
+            </Link>
+          )}
+          {isStudent && (
+            <Link to="/login" className="text-muted transition-colors hover:text-fg">
+              Other roles
+            </Link>
+          )}
+        </div>
+      }
+    >
+      <form onSubmit={handleSubmit} className="space-y-5">
         <div>
-          <label className="mb-1 block text-sm font-medium text-slate-700 dark:text-slate-300">
+          <label htmlFor="login-email" className="field-label">
             Email
           </label>
-
           <input
+            id="login-email"
             type="email"
-            placeholder="Enter email"
+            autoComplete="email"
+            placeholder="you@college.edu"
             value={email}
-            onChange={(
-              e
-            ) =>
-              setEmail(
-                e.target.value
-              )
-            }
-            className="w-full rounded-md border border-slate-300 bg-white px-4 py-3 text-black placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500 dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+            onChange={(e) => setEmail(e.target.value)}
+            className="input"
             required
           />
         </div>
 
-        {/* Password */}
         <div>
-          <label className="mb-1 block text-sm font-medium text-slate-700 dark:text-slate-300">
-            Password
-          </label>
-
-          <input
-            type="password"
-            placeholder="Enter password"
+          <div className="flex items-baseline justify-between">
+            <label htmlFor="login-password" className="field-label">
+              Password
+            </label>
+            <Link to="/forgot-password" className="font-mono text-[11px] uppercase tracking-[0.12em] text-muted hover:text-accent-text">
+              Forgot?
+            </Link>
+          </div>
+          <PasswordInput
+            id="login-password"
+            autoComplete="current-password"
+            placeholder="••••••••"
             value={password}
-            onChange={(
-              e
-            ) =>
-              setPassword(
-                e.target.value
-              )
-            }
-            className="w-full rounded-md border border-slate-300 bg-white px-4 py-3 text-black placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500 dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+            onChange={(e) => setPassword(e.target.value)}
             required
           />
         </div>
 
-        <button
-          type="submit"
-          disabled={
-            loading
-          }
-          className="w-full rounded-md bg-indigo-600 px-5 py-3 font-medium text-white hover:bg-indigo-700 disabled:opacity-50"
-        >
-          {loading
-            ? "Logging in..."
-            : `Login as ${role}`}
+        <button type="submit" disabled={loading} className="btn btn-primary btn-lg w-full">
+          {loading ? "Authenticating…" : `Login as ${roleTitle}`}
+          {!loading && <span className="btn-arrow">→</span>}
         </button>
       </form>
-
-     {/* Student signup */}
-{(role === "participant" || role === "student") && (
-  <div className="mt-4 text-center text-sm text-slate-600 dark:text-slate-300">
-    Don't have an account?{" "}
-    <Link
-      to="/register"
-      className="font-medium text-indigo-600 hover:underline"
-    >
-      Click here to Sign Up
-    </Link>
-  </div>
-)}
-    </div>
+    </AuthShell>
   );
 }

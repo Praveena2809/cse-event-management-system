@@ -1,73 +1,37 @@
-// import { Outlet } from "react-router-dom";
-// import { useEffect, useState } from "react";
-// import Navbar from "../components/Navbar";
-// import Footer from "../components/Footer";
-
-// export default function MainLayout() {
-//   const [theme, setTheme] = useState(() => localStorage.getItem("theme") || "light");
-
-//   useEffect(() => {
-//     const root = document.documentElement;
-//     if (theme === "dark") root.classList.add("dark");
-//     else root.classList.remove("dark");
-//     localStorage.setItem("theme", theme);
-//   }, [theme]);
-
-//   const toggleTheme = () => setTheme((t) => (t === "dark" ? "light" : "dark"));
-
-//   return (
-//     <div className="min-h-screen">
-//       <Navbar theme={theme} onToggleTheme={toggleTheme} />
-//       <main className="mx-auto max-w-6xl px-4 py-8">
-//         <Outlet />
-//       </main>
-//       <Footer />
-//     </div>
-//   );
-// }
-//-------------------------------------------------------
-// import { Outlet } from "react-router-dom";
-// import Navbar from "../components/Navbar";
-// import Footer from "../components/Footer";
-
-// export default function MainLayout({
-//   onToggleTheme,
-//   theme,
-// }) {
-//   return (
-//     <div className="min-h-screen bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-white">
-//       <Navbar
-//         onToggleTheme={onToggleTheme}
-//         theme={theme}
-//       />
-
-//       <main className="mx-auto max-w-6xl px-4 py-6">
-//         <Outlet />
-//       </main>
-
-//       <Footer />
-//     </div>
-//   );
-// }
-import { Outlet } from "react-router-dom";
+import { Suspense } from "react";
+import { Outlet, useLocation } from "react-router-dom";
+import RouteFallback from "../components/ui/RouteFallback";
 import Navbar from "../components/Navbar";
 import Footer from "../components/Footer";
 
-export default function MainLayout({
-  onToggleTheme,
-  theme,
-}) {
-  return (
-    <div className="min-h-screen bg-slate-50 text-slate-900 transition-colors dark:bg-slate-950 dark:text-white">
-      <Navbar
-        onToggleTheme={onToggleTheme}
-        theme={theme}
-      />
+// Public chrome (navbar + footer). Dashboards render their own control-panel
+// shell, so /dashboard/* routes pass straight through.
+export default function MainLayout() {
+  const { pathname } = useLocation();
 
-      <main className="mx-auto max-w-6xl px-4 py-6">
+  if (pathname.startsWith("/dashboard")) {
+    return (
+      <Suspense fallback={<RouteFallback />}>
         <Outlet />
-      </main>
+      </Suspense>
+    );
+  }
 
+  const fullBleed = pathname === "/";
+
+  return (
+    <div className="flex min-h-screen flex-col bg-bg text-fg">
+      <Navbar />
+      <main id="main" className="flex-1">
+        <div
+          key={pathname}
+          className={`page-enter ${fullBleed ? "" : "mx-auto w-full max-w-[1400px] px-4 py-10 sm:px-6 md:py-14 lg:px-10"}`}
+        >
+          <Suspense fallback={<RouteFallback />}>
+            <Outlet />
+          </Suspense>
+        </div>
+      </main>
       <Footer />
     </div>
   );

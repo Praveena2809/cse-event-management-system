@@ -39,3 +39,33 @@ export const requireRole = (...roles) => {
   };
 };
 
+
+// Roles that have coordinator privileges. Faculty members are coordinators
+// by default (no coordinator application needed).
+export const COORDINATOR_ROLES = ["coordinator", "faculty"];
+
+/**
+ * Very small in-memory rate limiter for public (unauthenticated) endpoints
+ * such as guest registration. Per process, per IP.
+ */
+export const rateLimit = ({ windowMs, max, message = "Too many requests, please try again later" }) => {
+  const hits = new Map();
+  return (req, res, next) => {
+    const now = Date.now();
+    const key = req.ip || "unknown";
+    const entry = hits.get(key);
+    if (!entry || entry.resetAt <= now) {
+      hits.set(key, { count: 1, resetAt: now + windowMs });
+    } else {
+      entry.count += 1;
+      if (entry.count > max) {
+        res.status(429);
+        return next(new Error(message));
+      }
+    }
+    if (hits.size > 10000) {
+      for (const [k, v] of hits) if (v.resetAt <= now) hits.delete(k);
+    }
+    next();
+  };
+};

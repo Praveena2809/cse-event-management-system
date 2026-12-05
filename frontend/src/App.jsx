@@ -1,107 +1,87 @@
 
-import { useEffect, useState } from "react";
+import { lazy } from "react";
 import {
   BrowserRouter,
   Route,
   Routes,
 } from "react-router-dom";
 import { Toaster } from "react-hot-toast";
-import CoordinatorLeaderboard from "./pages/CoordinatorLeaderboard";
+const CoordinatorLeaderboard = lazy(() => import("./pages/CoordinatorLeaderboard"));
 import MainLayout from "./layouts/MainLayout";
 import ProtectedRoute from "./components/ProtectedRoute";
-import CoordinatorFeedbacks
-from "./pages/CoordinatorFeedbacks";
+import ScrollToTop from "./components/ScrollToTop";
+import { ConfirmHost } from "./components/ui/ConfirmDialog";
+const CoordinatorFeedbacks = lazy(() => import("./pages/CoordinatorFeedbacks"));
 // Public Pages
 import Home from "./pages/Home";
-import Events from "./pages/Events";
-import Leaderboard from "./pages/Leaderboard";
-import About from "./pages/About";
-import Contact from "./pages/Contact";
-import Login from "./pages/Login";
-import Register from "./pages/Register";
-import ForgotPassword from "./pages/ForgotPassword";
-import ResetPassword from "./pages/ResetPassword";
-import VerifyEmail from "./pages/VerifyEmail";
-import SelectMode from "./pages/SelectMode";
+const Events = lazy(() => import("./pages/Events"));
+const Leaderboard = lazy(() => import("./pages/Leaderboard"));
+const About = lazy(() => import("./pages/About"));
+const Contact = lazy(() => import("./pages/Contact"));
+const Login = lazy(() => import("./pages/Login"));
+const Register = lazy(() => import("./pages/Register"));
+const ForgotPassword = lazy(() => import("./pages/ForgotPassword"));
+const ResetPassword = lazy(() => import("./pages/ResetPassword"));
+const VerifyEmail = lazy(() => import("./pages/VerifyEmail"));
+const SelectMode = lazy(() => import("./pages/SelectMode"));
 // Participant Dashboard
-import ParticipantDashboard from "./dashboards/ParticipantDashboard";
-import ParticipantOverview from "./dashboards/ParticipantOverview";
-import MyRegistrations from "./dashboards/MyRegistrations";
-import ApplyCoordinator from "./dashboards/ApplyCoordinator";
-import Profile from "./dashboards/Profile";
+const ParticipantDashboard = lazy(() => import("./dashboards/ParticipantDashboard"));
+const ParticipantOverview = lazy(() => import("./dashboards/ParticipantOverview"));
+const MyRegistrations = lazy(() => import("./dashboards/MyRegistrations"));
+const ApplyCoordinator = lazy(() => import("./dashboards/ApplyCoordinator"));
+const Profile = lazy(() => import("./dashboards/Profile"));
 
 // Coordinator Dashboard
-import CoordinatorDashboard from "./dashboards/CoordinatorDashboard";
-import CoordinatorOverview from "./dashboards/CoordinatorOverview";
-import CreateMainEvent from "./dashboards/CreateMainEvent";
-import EditEvent from "./dashboards/EditEvent";
-import MyEvents from "./dashboards/MyEvents";
-import QRAttendance from "./dashboards/QRAttendance";
-import CoordinatorAnnouncements from "./pages/CoordinatorAnnouncements";
-import CoordinatorAttendance
-from "./pages/CoordinatorAttendance";
+const CoordinatorDashboard = lazy(() => import("./dashboards/CoordinatorDashboard"));
+const CoordinatorOverview = lazy(() => import("./dashboards/CoordinatorOverview"));
+const CreateMainEvent = lazy(() => import("./dashboards/CreateMainEvent"));
+const EditEvent = lazy(() => import("./dashboards/EditEvent"));
+const MyEvents = lazy(() => import("./dashboards/MyEvents"));
+const QRAttendance = lazy(() => import("./dashboards/QRAttendance"));
+const CertificateTemplates = lazy(() => import("./pages/CertificateTemplates"));
+const GuestRegister = lazy(() => import("./pages/GuestRegister"));
+const GuestAccess = lazy(() => import("./pages/GuestAccess"));
+const CoordinatorAnnouncements = lazy(() => import("./pages/CoordinatorAnnouncements"));
+const CoordinatorAttendance = lazy(() => import("./pages/CoordinatorAttendance"));
 
 // HOD Dashboard
-import HodDashboard from "./dashboards/HodDashboard";
-import HodOverview from "./dashboards/HodOverview";
-import PendingApprovals from "./dashboards/PendingApprovals";
-import CoordinatorApplications from "./dashboards/CoordinatorApplications";
-import HodAnalytics from "./dashboards/HodAnalytics";
-import HodFeedbacks
-from "./pages/HodFeedbacks";
-import HodAnnouncements from "./pages/HodAnnouncements";
+const HodDashboard = lazy(() => import("./dashboards/HodDashboard"));
+const HodOverview = lazy(() => import("./dashboards/HodOverview"));
+const PendingApprovals = lazy(() => import("./dashboards/PendingApprovals"));
+const CoordinatorApplications = lazy(() => import("./dashboards/CoordinatorApplications"));
+const HodAnalytics = lazy(() => import("./dashboards/HodAnalytics"));
+const HodFeedbacks = lazy(() => import("./pages/HodFeedbacks"));
+const HodAnnouncements = lazy(() => import("./pages/HodAnnouncements"));
 
 // Admin Dashboard
-import AdminDashboard from "./dashboards/AdminDashboard";
-import AdminOverview from "./dashboards/AdminOverview";
-import ManageUsers from "./dashboards/ManageUsers";
-import ManageVenues from "./dashboards/ManageVenues";
-import ManageEvents from "./dashboards/ManageEvents";
+const AdminDashboard = lazy(() => import("./dashboards/AdminDashboard"));
+const AdminOverview = lazy(() => import("./dashboards/AdminOverview"));
+const ManageUsers = lazy(() => import("./dashboards/ManageUsers"));
+const ManageVenues = lazy(() => import("./dashboards/ManageVenues"));
+const ManageEvents = lazy(() => import("./dashboards/ManageEvents"));
+const AcademicCalendar = lazy(() => import("./dashboards/AcademicCalendar"));
 export default function App() {
-  const [theme, setTheme] = useState(
-    localStorage.getItem("theme") ||
-      "dark"
-  );
-
-  useEffect(() => {
-    if (theme === "dark") {
-      document.documentElement.classList.add(
-        "dark"
-      );
-    } else {
-      document.documentElement.classList.remove(
-        "dark"
-      );
-    }
-
-    localStorage.setItem(
-      "theme",
-      theme
-    );
-  }, [theme]);
-
-  const toggleTheme = () => {
-    setTheme((prev) =>
-      prev === "dark"
-        ? "light"
-        : "dark"
-    );
-  };
-
   return (
-    <div className="min-h-screen transition-colors">
+    <div className="min-h-screen">
       <BrowserRouter>
-        <Toaster position="top-right" />
+        <ScrollToTop />
+        <Toaster
+          position="bottom-right"
+          gutter={10}
+          toastOptions={{
+            className: "toast-x",
+            duration: 3800,
+            success: { iconTheme: { primary: "var(--success)", secondary: "var(--surface)" } },
+            error: { iconTheme: { primary: "var(--danger)", secondary: "var(--surface)" } },
+          }}
+        />
+        <ConfirmHost />
+        <div className="grain-overlay" aria-hidden="true" />
 
         <Routes>
           <Route
             element={
-              <MainLayout
-                onToggleTheme={
-                  toggleTheme
-                }
-                theme={theme}
-              />
+              <MainLayout />
             }
           >
             {/* Public */}
@@ -132,6 +112,16 @@ export default function App() {
   path="/leaderboard"
   element={<Leaderboard />}
 />
+            {/* Guest (other-college) registration - no account needed */}
+            <Route
+              path="/guest/register/:subeventId"
+              element={<GuestRegister />}
+            />
+            <Route
+              path="/guest/access"
+              element={<GuestAccess />}
+            />
+
             {/* Auth */}
             <Route
               path="/login"
@@ -169,12 +159,13 @@ export default function App() {
               }
             />
 
-            {/* Participant */}
+            {/* Participant (student coordinators can switch to participant mode via /select-mode) */}
             <Route
               element={
                 <ProtectedRoute
                   roles={[
                     "participant",
+                    "coordinator",
                   ]}
                 />
               }
@@ -225,6 +216,7 @@ export default function App() {
                 <ProtectedRoute
                   roles={[
                     "coordinator",
+                    "faculty",
                   ]}
                 />
               }
@@ -271,6 +263,10 @@ export default function App() {
   element={
     <CoordinatorLeaderboard />
   }
+/>
+<Route
+  path="certificate-templates"
+  element={<CertificateTemplates />}
 />
 <Route
   path="attendance"
@@ -431,6 +427,12 @@ export default function App() {
     <Route
       path="manage-events"
       element={<ManageEvents />}
+    />
+
+    {/* Academic year → automatic student promotion */}
+    <Route
+      path="academic-year"
+      element={<AcademicCalendar />}
     />
   </Route>
 </Route>

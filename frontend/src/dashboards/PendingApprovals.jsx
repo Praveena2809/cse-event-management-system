@@ -273,13 +273,13 @@ export default function PendingApprovals() {
   return (
     <div className="space-y-6">
       <div className="flex items-center justify-between">
-        <h3 className="text-xl font-bold text-slate-900 dark:text-white">
+        <h3 className="page-title">
           Pending Approvals
         </h3>
 
         <button
           onClick={load}
-          className="rounded-md border border-slate-200 px-3 py-2 text-sm hover:bg-slate-50 dark:border-slate-800 dark:hover:bg-slate-900"
+          className="btn btn-ghost"
         >
           Refresh
         </button>
@@ -290,7 +290,7 @@ export default function PendingApprovals() {
      {/* EVENT PROPOSALS */}
 
 <div className="space-y-3">
-  <p className="font-semibold text-slate-900 dark:text-white">
+  <p className="font-semibold text-fg">
     Event Proposals
   </p>
 
@@ -299,7 +299,7 @@ export default function PendingApprovals() {
 ).map(    (proposal) => (
       <div
         key={proposal.event._id}
-        className="rounded-xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-slate-950"
+        className="rounded-xl border border-line bg-surface p-5"
       >
         {/* EVENT DETAILS
 
@@ -308,11 +308,11 @@ export default function PendingApprovals() {
             {proposal.event.name}
           </p>
 
-          <p className="text-sm text-slate-600 dark:text-slate-300">
+          <p className="text-sm text-muted">
             {proposal.event.description}
           </p>
 
-          <p className="mt-1 text-xs text-slate-500">
+          <p className="mt-1 text-xs text-muted">
             Created by:{" "}
             {
               proposal.event
@@ -334,12 +334,12 @@ export default function PendingApprovals() {
     className="mb-4 h-64 w-full rounded-lg object-cover"
   />
 ) : (
-  <div className="mb-4 flex h-64 items-center justify-center rounded-lg border-2 border-dashed border-slate-600">
+  <div className="mb-4 flex h-64 items-center justify-center rounded-lg border-2 border-dashed border-line-strong">
     No Event Poster Uploaded
   </div>
 )}
-<div className="mb-4 rounded-lg bg-slate-800 p-4">
-  <h3 className="text-lg font-bold">
+<div className="mb-4 rounded-lg bg-surface-2 p-4">
+  <h3 className="text-lg">
     Proposal Package Summary
   </h3>
 
@@ -361,21 +361,28 @@ export default function PendingApprovals() {
   </p>
 
   <p>
-    Coordinator:
+    Proposed by:
     {" "}
     {proposal.event.createdBy?.name}
+    {proposal.event.createdBy?.role && (
+      <span className="badge badge-accent ml-2">
+        {proposal.event.createdBy.role === "faculty"
+          ? "Faculty"
+          : "Student coordinator"}
+      </span>
+    )}
   </p>
 </div>
-<div className="mb-6 rounded-lg border border-slate-700 p-4">
-  <h2 className="text-2xl font-bold">
+<div className="mb-6 rounded-lg border border-line p-4">
+  <h2 className="text-2xl">
     {proposal.event.name}
   </h2>
 
-  <p className="mt-2 text-slate-300">
+  <p className="mt-2 text-muted">
     {proposal.event.description}
   </p>
 
-  <div className="mt-4 grid gap-2 md:grid-cols-2 text-sm text-slate-300">
+  <div className="mt-4 grid gap-2 md:grid-cols-2 text-sm text-muted">
   <p>
   <strong>Total Capacity:</strong>{" "}
   {proposal.subevents?.reduce(
@@ -395,20 +402,11 @@ export default function PendingApprovals() {
     0
   )}
 </p>
-<p className="mt-2 text-sm text-slate-400">
+<p className="mt-2 text-sm text-muted">
   Phone: {
     proposal.event.createdBy?.phone
   }
 </p>
-    <p>
-      <strong>
-        Event Type:
-      </strong>{" "}
-      {
-        proposal.event
-          .eventType
-      }
-    </p>
 
     <p>
       <strong>
@@ -446,7 +444,7 @@ export default function PendingApprovals() {
       Notes for HOD
     </p>
 
-    <p className="text-sm text-slate-400">
+    <p className="text-sm text-muted">
       {
         proposal.event
           .miscNotesForHod
@@ -454,7 +452,7 @@ export default function PendingApprovals() {
     </p>
   </div>
 
-  <div className="mt-4 text-sm text-slate-400">
+  <div className="mt-4 text-sm text-muted">
     Coordinator:
     {" "}
     {
@@ -469,7 +467,7 @@ export default function PendingApprovals() {
     }
     )
   </div>
-  <div className="mt-4 rounded-lg bg-blue-950/30 p-3">
+  <div className="mt-4 rounded-lg bg-accent-soft p-3">
   <p className="font-semibold">
     Approval Checklist
   </p>
@@ -506,16 +504,16 @@ export default function PendingApprovals() {
 </div>
 </div>
 <div className="space-y-3">
-  <p className="font-semibold text-slate-900 dark:text-white">
+  <p className="font-semibold text-fg">
     Cancellation Requests
   </p>
 
   {(data.cancellationRequests || []).map((event) => (
     <div
       key={event._id}
-      className="rounded-xl border border-red-300 bg-white p-5 dark:border-red-700 dark:bg-slate-950"
+      className="rounded-xl border border-danger/40 bg-surface p-5"
     >
-      <h3 className="text-xl font-bold">
+      <h3 className="text-xl">
         {event.name}
       </h3>
 
@@ -532,7 +530,7 @@ export default function PendingApprovals() {
       <div className="mt-4 flex gap-3">
         <button
           onClick={() => approveCancel(event._id)}
-          className="rounded bg-red-600 px-4 py-2 text-white"
+          className="btn btn-danger"
         >
           Approve Cancellation
         </button>
@@ -553,19 +551,19 @@ export default function PendingApprovals() {
             (s) => (
               <div
                 key={s._id}
-                className="rounded-lg border border-slate-200 p-4 dark:border-slate-800"
+                className="rounded-lg border border-line p-4"
               >
                 {/* <p className="font-semibold">
                   {s.name}
                 </p>
 
-                <p className="text-sm text-slate-600 dark:text-slate-300">
+                <p className="text-sm text-muted">
                   {
                     s.description
                   }
                 </p>
 
-                <div className="mt-2 text-sm text-slate-500">
+                <div className="mt-2 text-sm text-muted">
                   Venue:{" "}
                   {s.venue?.name ||
                     "N/A"}
@@ -578,7 +576,7 @@ export default function PendingApprovals() {
     className="mb-3 h-48 w-full rounded-lg object-cover"
   />
 ) : (
-  <div className="mb-3 flex h-48 items-center justify-center rounded-lg border-2 border-dashed border-slate-600">
+  <div className="mb-3 flex h-48 items-center justify-center rounded-lg border-2 border-dashed border-line-strong">
     No Subevent Poster Uploaded
   </div>
 )}
@@ -587,12 +585,12 @@ export default function PendingApprovals() {
     {s.name}
   </h4>
 
-  <span className="rounded-full bg-yellow-500/20 px-3 py-1 text-xs">
+  <span className="badge badge-warn">
     Pending Review
   </span>
 </div>
 
-<p className="mt-1 text-sm text-slate-300">
+<p className="mt-1 text-sm text-muted">
   {s.description}
 </p>
 
@@ -684,7 +682,7 @@ export default function PendingApprovals() {
     {s.prizePool ||
       "N/A"}
   </p>
-  <div className="rounded-lg border border-slate-700 p-3">
+  <div className="rounded-lg border border-line p-3">
   <p className="font-semibold">
     Attendance & Certificate
   </p>
@@ -812,7 +810,7 @@ export default function PendingApprovals() {
                         })
                       )
                     }
-                    className="mt-3 w-full rounded-md border border-slate-200 p-2 text-sm dark:border-slate-800 dark:bg-slate-950"
+                    className="input mt-3 w-full"
                   />
                 )}
               </div>
@@ -844,7 +842,7 @@ export default function PendingApprovals() {
               })
             )
           }
-          className="mt-4 w-full rounded-md border border-slate-200 p-3 text-sm dark:border-slate-800 dark:bg-slate-950"
+          className="input mt-4 w-full"
         />
 
         <button
@@ -855,7 +853,7 @@ export default function PendingApprovals() {
               proposal.subevents
             )
           }
-          className="mt-4 rounded-md bg-blue-600 px-4 py-2 text-white"
+          className="btn btn-primary mt-4"
         >
           Submit Review
         </button>
@@ -865,7 +863,7 @@ export default function PendingApprovals() {
 
   {!data.proposals
     .length && (
-    <p className="text-sm text-slate-600 dark:text-slate-300">
+    <p className="text-sm text-muted">
       No pending
       proposals.
     </p>
@@ -874,7 +872,7 @@ export default function PendingApprovals() {
       {/* SUBEVENTS */}
 
       <div className="space-y-3">
-        <p className="font-semibold text-slate-900 dark:text-white">
+        <p className="font-semibold text-fg">
           Subevents
         </p>
 
@@ -884,7 +882,7 @@ export default function PendingApprovals() {
 ).map(          (s) => (
             <div
               key={s._id}
-              className="rounded-xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-950"
+              className="rounded-xl border border-line bg-surface p-4"
             >
    {s.posterUrl ? (
   <img
@@ -893,7 +891,7 @@ export default function PendingApprovals() {
     className="mb-3 h-48 w-full rounded-lg object-cover"
   />
 ) : (
-  <div className="mb-3 flex h-48 items-center justify-center rounded-lg border-2 border-dashed border-slate-600">
+  <div className="mb-3 flex h-48 items-center justify-center rounded-lg border-2 border-dashed border-line-strong">
     No Subevent Poster Uploaded
   </div>
 )}
@@ -902,12 +900,12 @@ export default function PendingApprovals() {
     {s.name}
   </h4>
 
-  <span className="rounded-full bg-yellow-500/20 px-3 py-1 text-xs">
+  <span className="badge badge-warn">
     Pending Review
   </span>
 </div>
 
-<p className="mt-1 text-sm text-slate-300">
+<p className="mt-1 text-sm text-muted">
   {s.description}
 </p>
 
@@ -999,7 +997,7 @@ export default function PendingApprovals() {
     {s.prizePool ||
       "N/A"}
   </p>
-  <div className="rounded-lg border border-slate-700 p-3">
+  <div className="rounded-lg border border-line p-3">
   <p className="font-semibold">
     Attendance & Certificate
   </p>
@@ -1075,7 +1073,7 @@ export default function PendingApprovals() {
 <textarea
   rows={3}
   placeholder="Revision / rejection reason"
-  className="mt-3 w-full rounded-md border border-slate-200 p-2 text-sm dark:border-slate-800 dark:bg-slate-950"
+  className="input mt-3 w-full"
   value={
     standaloneReviews?.[s._id]?.reason || ""
   }
@@ -1094,7 +1092,7 @@ export default function PendingApprovals() {
   onClick={() =>
     reviewStandaloneSubevent(s)
   }
-  className="mt-3 rounded-md bg-blue-600 px-4 py-2 text-white"
+  className="btn btn-primary mt-3"
 >
   Submit Review
 </button>
