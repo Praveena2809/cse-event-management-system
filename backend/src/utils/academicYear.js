@@ -16,7 +16,7 @@ import { User, PASSED_OUT } from "../models/User.js";
  */
 
 const HOUR_MS = 60 * 60 * 1000;
-const STUDENT_ROLES = ["participant", "coordinator"];
+const STUDENT_ROLES = ["participant", "coordinator", "head_coordinator"];
 const HISTORY_LIMIT = 20;
 
 export const addYears = (date, n) => {

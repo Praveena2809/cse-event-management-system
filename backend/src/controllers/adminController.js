@@ -1,6 +1,7 @@
 import crypto from "crypto";
 import { asyncHandler } from "../utils/asyncHandler.js";
-import { User } from "../models/User.js";
+import { User, roles } from "../models/User.js";
+import { HeadCoordinatorAppointment } from "../models/HeadCoordinatorAppointment.js";
 import { sendEmail } from "../utils/email.js";
 
 export const listUsers = asyncHandler(async (req, res) => {
@@ -13,6 +14,14 @@ export const createUser = asyncHandler(async (req, res) => {
   if (!name || !email || !role) {
     res.status(400);
     throw new Error("name, email, role are required");
+  }
+  if (!roles.includes(role) || role === "head_coordinator") {
+    res.status(400);
+    throw new Error(
+      role === "head_coordinator"
+        ? "Head coordinators are appointed by the HOD from the coordinator list"
+        : "Invalid role"
+    );
   }
   const exists = await User.findOne({ email });
   if (exists) {
@@ -63,10 +72,25 @@ export const createUser = asyncHandler(async (req, res) => {
 
 export const updateUserRole = asyncHandler(async (req, res) => {
   const { role } = req.body;
+  if (!roles.includes(role)) {
+    res.status(400);
+    throw new Error("Invalid role");
+  }
   const user = await User.findById(req.params.id);
   if (!user) {
     res.status(404);
     throw new Error("User not found");
+  }
+  // The head coordinator role is appointment-based: only the HOD grants or
+  // removes it (Manage Head Coordinators), so the appointment record and the
+  // role can never disagree.
+  if (role === "head_coordinator" && user.role !== "head_coordinator") {
+    res.status(403);
+    throw new Error("Head coordinators are appointed by the HOD from the coordinator list");
+  }
+  if (user.role === "head_coordinator" && role !== "head_coordinator") {
+    res.status(409);
+    throw new Error("Ask the HOD to revoke the head coordinator appointment first");
   }
   user.role = role;
   await user.save();
@@ -80,6 +104,11 @@ export const deleteUser = asyncHandler(async (req, res) => {
     throw new Error("User not found");
   }
   await user.deleteOne();
+  // keep the appointment history, but end any active appointment
+  await HeadCoordinatorAppointment.updateMany(
+    { user: user._id, status: "active" },
+    { $set: { status: "revoked", endedAt: new Date(), endedBy: req.user._id, endRemarks: "Account deleted" } }
+  );
   res.json({ message: "User deleted" });
 });
 

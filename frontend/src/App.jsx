@@ -52,6 +52,19 @@ const CoordinatorApplications = lazy(() => import("./dashboards/CoordinatorAppli
 const HodAnalytics = lazy(() => import("./dashboards/HodAnalytics"));
 const HodFeedbacks = lazy(() => import("./pages/HodFeedbacks"));
 const HodAnnouncements = lazy(() => import("./pages/HodAnnouncements"));
+const ManageHeadCoordinators = lazy(() => import("./dashboards/ManageHeadCoordinators"));
+const Volunteering = lazy(() => import("./dashboards/Volunteering"));
+const VolunteerManager = lazy(() => import("./dashboards/VolunteerManager"));
+const Budgets = lazy(() => import("./dashboards/Budgets"));
+const Reports = lazy(() => import("./dashboards/Reports"));
+const Portfolio = lazy(() => import("./dashboards/Portfolio"));
+const HandoverNotes = lazy(() => import("./dashboards/HandoverNotes"));
+const PublicPortfolio = lazy(() => import("./pages/PublicPortfolio"));
+// Head Coordinator Dashboard
+const HeadCoordinatorDashboard = lazy(() => import("./dashboards/HeadCoordinatorDashboard"));
+const HeadCoordinatorOverview = lazy(() => import("./dashboards/HeadCoordinatorOverview"));
+const HeadCoordinatorEvents = lazy(() => import("./dashboards/HeadCoordinatorEvents"));
+const HeadCoordinatorCoordinators = lazy(() => import("./dashboards/HeadCoordinatorCoordinators"));
 
 // Admin Dashboard
 const AdminDashboard = lazy(() => import("./dashboards/AdminDashboard"));
@@ -112,6 +125,8 @@ export default function App() {
   path="/leaderboard"
   element={<Leaderboard />}
 />
+            {/* Public student portfolio */}
+            <Route path="/p/:slug" element={<PublicPortfolio />} />
             {/* Guest (other-college) registration - no account needed */}
             <Route
               path="/guest/register/:subeventId"
@@ -166,6 +181,7 @@ export default function App() {
                   roles={[
                     "participant",
                     "coordinator",
+                    "head_coordinator",
                   ]}
                 />
               }
@@ -201,6 +217,8 @@ export default function App() {
                   path="profile"
                   element={<Profile />}
                 />
+                <Route path="volunteer" element={<Volunteering />} />
+                <Route path="portfolio" element={<Portfolio />} />
               </Route>
             </Route>
 
@@ -216,6 +234,7 @@ export default function App() {
                 <ProtectedRoute
                   roles={[
                     "coordinator",
+                    "head_coordinator",
                     "faculty",
                   ]}
                 />
@@ -278,6 +297,8 @@ export default function App() {
                     <QRAttendance />
                   }
                 />
+                <Route path="volunteers" element={<VolunteerManager />} />
+                <Route path="budgets" element={<Budgets />} />
               </Route>
             </Route>
 
@@ -366,6 +387,17 @@ export default function App() {
     />
 
     <Route
+      path="head-coordinators"
+      element={<ManageHeadCoordinators />}
+    />
+    <Route
+      path="events"
+      element={<HeadCoordinatorEvents />}
+    />
+    <Route path="budgets" element={<Budgets />} />
+    <Route path="reports" element={<Reports />} />
+    <Route path="handover" element={<HandoverNotes />} />
+    <Route
       path="analytics"
       element={
         <HodAnalytics />
@@ -394,6 +426,31 @@ export default function App() {
   </Route>
 </Route>
 
+           {/* Head coordinator (appointed by the HOD) */}
+<Route
+  element={
+    <ProtectedRoute
+      roles={["head_coordinator"]}
+    />
+  }
+>
+  <Route
+    path="/dashboard/head-coordinator"
+    element={<HeadCoordinatorDashboard />}
+  >
+    <Route index element={<HeadCoordinatorOverview />} />
+    <Route path="events" element={<HeadCoordinatorEvents />} />
+    <Route path="manage" element={<MyEvents scope="all" />} />
+    <Route path="create-event" element={<CreateMainEvent />} />
+    <Route path="edit-event/:id" element={<EditEvent />} />
+    <Route path="coordinators" element={<HeadCoordinatorCoordinators />} />
+    <Route path="announcements" element={<HodAnnouncements />} />
+    <Route path="volunteers" element={<VolunteerManager />} />
+    <Route path="budgets" element={<Budgets />} />
+    <Route path="reports" element={<Reports />} />
+    <Route path="handover" element={<HandoverNotes />} />
+  </Route>
+</Route>
            {/* Admin */}
 <Route
   element={

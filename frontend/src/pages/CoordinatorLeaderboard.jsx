@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import toast from "react-hot-toast";
 import { api } from "../services/api";
 
 export default function CoordinatorLeaderboard() {
@@ -9,23 +10,17 @@ export default function CoordinatorLeaderboard() {
   const [search,setSearch]=
   useState("");
   useEffect(() => {
-    loadLeaderboard();
+    api
+      .get("/leaderboard/coordinators")
+      .then(
+        ({ data }) => setLeaderboard(data.leaderboard),
+        (err) => {
+          console.error(err);
+          toast.error("Failed to load leaderboard");
+        }
+      )
+      .finally(() => setLoading(false));
   }, []);
-
-  const loadLeaderboard = async () => {
-    try {
-      const { data } = await api.get(
-        "/leaderboard/coordinators"
-      );
-
-      setLeaderboard(data.leaderboard);
-    } catch (err) {
-      console.error(err);
-      alert("Failed to load leaderboard");
-    } finally {
-      setLoading(false);
-    }
-  };
 
   if (loading) {
     return (

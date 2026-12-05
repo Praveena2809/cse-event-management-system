@@ -5,7 +5,7 @@ import { api } from "../services/api";
 import PageHeader from "../components/ui/PageHeader";
 import { STUDENT_YEARS, isPassedOut, yearLabel } from "../utils/year";
 
-const STUDENT_ROLES = ["participant", "coordinator"];
+const STUDENT_ROLES = ["participant", "coordinator", "head_coordinator"];
 
 export default function Profile() {
   const { user, reload } = useAuth();

@@ -74,7 +74,8 @@ export const registerParticipant = asyncHandler(async (req, res) => {
   try {
     const verifyUrl = buildClientUrl(`/verify-email?token=${emailVerificationToken}`);
   
-    console.log("VERIFY URL:", verifyUrl);
+    // handy locally when no mail server is configured; never logged in production
+    if (process.env.NODE_ENV !== "production") console.log("Verification link:", verifyUrl);
   
     await sendEmail({
       to: user.email,
@@ -82,7 +83,6 @@ export const registerParticipant = asyncHandler(async (req, res) => {
       html: `<p>Hello ${user.name},</p><p>Please verify your email:</p><p><a href="${verifyUrl}">${verifyUrl}</a></p>`,
     });
   
-    console.log("EMAIL SENT TO:", user.email);
   } catch (e) {
     console.error("EMAIL ERROR:", e);
   }

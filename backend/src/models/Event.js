@@ -230,6 +230,40 @@ const eventSchema = new mongoose.Schema(
       required: true,
     }, // coordinator
 
+    // Co-coordinators assigned by a head coordinator or the HOD. They manage
+    // the event exactly like its creator (sub-events, registrations,
+    // attendance, winners, certificates, announcements).
+    coCoordinators: {
+      type: [{ type: mongoose.Schema.Types.ObjectId, ref: "User" }],
+      default: [],
+      index: true,
+    },
+
+    // Who changed what after creation (newest first, capped).
+    changeLog: {
+      type: [
+        {
+          at: { type: Date, default: Date.now },
+          by: { type: mongoose.Schema.Types.ObjectId, ref: "User" },
+          byName: String,
+          byRole: String,
+          action: String, // edited | coordinators | deleted | restored
+          afterApproval: { type: Boolean, default: false },
+          notified: { type: Number, default: 0 },
+          changes: [
+            {
+              _id: false,
+              scope: String, // "event" or the sub-event name
+              field: String,
+              from: String,
+              to: String,
+            },
+          ],
+        },
+      ],
+      default: [],
+    },
+
     // UPDATED STATUS
     // status: {
     //   type: String,
@@ -343,6 +377,27 @@ const eventSchema = new mongoose.Schema(
       type: mongoose.Schema.Types.ObjectId,
       ref: "CertificateTemplate",
       default: null,
+    },
+
+    // Soft deletion (head coordinator / HOD / admin). The event and its
+    // sub-events disappear from public listings and stop taking
+    // registrations; registrations, payments, attendance and certificates
+    // are kept untouched. Restorable.
+    deletedAt: {
+      type: Date,
+      default: null,
+      index: true,
+    },
+    deletedBy: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "User",
+      default: null,
+    },
+    deleteReason: {
+      type: String,
+      trim: true,
+      maxlength: 500,
+      default: "",
     },
   },
   { timestamps: true }

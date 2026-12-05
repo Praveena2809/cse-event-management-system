@@ -357,7 +357,6 @@ certificateSettings: {
       if (poster) {
         fd.append("poster", poster);
       }
-      console.log(subevents);
       await api.post("/events", fd, {
         headers: {
           "Content-Type":

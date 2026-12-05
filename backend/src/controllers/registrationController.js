@@ -316,7 +316,9 @@ import { sendEmail } from "../utils/email.js";
 import { Venue } from "../models/Venue.js";
 import { getOrIssueCertificate, sendCertificatePdf } from "../utils/certificateService.js";
 import { evaluateCertificateEligibility } from "../utils/certificateEligibility.js";
-import { isValidId, loadManagedSubevent } from "../utils/eventAccess.js";
+import { canManageSubevent, isValidId, loadManagedSubevent } from "../utils/eventAccess.js";
+import { newQr, promoteFromWaitlist, seatsTaken, waitlistPosition } from "../utils/waitlist.js";
+import { waitlistJoinedTemplate } from "../templates/emailTemplates.js";
 const buildApiUrl = (path = "/") => {
   const base =
     process.env.API_URL ||
@@ -380,7 +382,7 @@ if (
 }
 
 if (
-  participant.role === "coordinator" &&
+  ["coordinator", "head_coordinator"].includes(participant.role) &&
   subevent.eventManager &&
   subevent.eventManager === participant.name
 ) {
@@ -456,6 +458,8 @@ const event =
 
 if (
   !event ||
+  event.deletedAt ||
+  subevent.deletedAt ||
   event.status !==
     "approved"
 ) {
@@ -466,83 +470,59 @@ if (
   );
 }
     // prevent duplicate registration
-    const existing =
-      await Registration.findOne(
-        {
-          participant:
-            req.user._id,
-          subevent:
-            subeventId,
-          status: {
-            $ne:
-              "cancelled",
-          },
-        }
+    // one record per student per sub-event: a cancelled one is reactivated
+    const existing = await Registration.findOne({ participant: req.user._id, subevent: subeventId });
+    if (existing && existing.status !== "cancelled") {
+      res.status(400);
+      throw new Error(
+        existing.status === "waitlisted" ? "You are already on the waitlist for this event" : "Already registered for this event"
       );
+    }
 
+    // Full? Offer the waitlist (the client re-sends with joinWaitlist: true)
+    const full = subevent.maxParticipants && (await seatsTaken(subeventId)) >= subevent.maxParticipants;
+    if (full && !req.body?.joinWaitlist) {
+      res.status(409);
+      return res.json({
+        message: "This session is full. You can join the waitlist and we'll move you in if a place opens up.",
+        code: "FULL",
+        waitlist: true,
+      });
+    }
+
+    const { qrToken, qrPngDataUrl } = await newQr();
+    const fields = {
+      participant: req.user._id,
+      subevent: subeventId,
+      qrToken,
+      qrPngDataUrl,
+      status: full ? "waitlisted" : subevent.entryFee > 0 ? "payment_pending" : "registered",
+      waitlistedAt: full ? new Date() : null,
+      promotedAt: null,
+      cancelledAt: null,
+      attendedAt: null,
+      payment: undefined,
+    };
+    let registration;
     if (existing) {
-      res.status(400);
-      throw new Error(
-        "Already registered for this event"
-      );
+      existing.set(fields);
+      registration = await existing.save();
+    } else {
+      registration = await Registration.create(fields);
     }
 
-    const count =
-      await Registration.countDocuments(
-        {
-          subevent:
-            subeventId,
-          status: {
-            $ne:
-              "cancelled",
-          },
-        }
-      );
-
-    if (
-      subevent.maxParticipants &&
-      count >=
-        subevent.maxParticipants
-    ) {
-      res.status(400);
-      throw new Error(
-        "Registrations closed: maximum participants reached"
-      );
+    if (full) {
+      const position = await waitlistPosition(registration);
+      const me = await User.findById(req.user._id).select("name email").lean();
+      if (me?.email) {
+        sendEmail({
+          to: me.email,
+          subject: `Waitlisted: ${subevent.name}`,
+          html: waitlistJoinedTemplate({ name: me.name, subeventName: subevent.name, position }),
+        }).catch(() => {});
+      }
+      return res.status(201).json({ registration, waitlisted: true, position });
     }
-
-    const qrToken =
-      crypto
-        .randomBytes(16)
-        .toString("hex");
-
-    const qrText =
-      JSON.stringify({
-        qrToken,
-      });
-
-    const qrPngDataUrl =
-      await QRCode.toDataURL(
-        qrText,
-        {
-          width: 240,
-          margin: 1,
-        }
-      );
-
-    const registration =
-      await Registration.create({
-        participant:
-          req.user._id,
-        subevent:
-          subeventId,
-        qrToken,
-        qrPngDataUrl,
-        status:
-          subevent.entryFee >
-          0
-            ? "payment_pending"
-            : "registered",
-      });
       // Send registration confirmation email
 try {
   const participant =
@@ -588,8 +568,6 @@ try {
       /^data:image\/png;base64,/,
       ""
     );
-    console.log("SUBEVENT DATA:");
-    console.log(subevent);
     await sendEmail({
       to: participant.email,
     
@@ -822,9 +800,6 @@ try {
       ],
     });
 
-  console.log(
-    "✅ Registration email sent"
-  );
 } catch (error) {
   console.log(
     "Registration email failed:",
@@ -1080,53 +1055,144 @@ try {
   //   });
   // });
 
-export const verifyRazorpayPayment =
-  asyncHandler(
-    async (req, res) => {
-      const {
-        razorpay_order_id,
-        razorpay_payment_id,
-        razorpay_signature,
-      } = req.body;
+/** Razorpay's checkout signature: HMAC-SHA256(order_id|payment_id, key secret). */
+const validRazorpaySignature = (orderId, paymentId, signature) => {
+  const secret = process.env.RAZORPAY_KEY_SECRET;
+  if (!secret || typeof signature !== "string") return false;
+  const expected = crypto.createHmac("sha256", secret).update(`${orderId}|${paymentId}`).digest("hex");
+  const a = Buffer.from(expected);
+  const b = Buffer.from(signature);
+  return a.length === b.length && crypto.timingSafeEqual(a, b);
+};
 
-      const payment =
-        await Payment.findOne({
-          razorpayOrderId:
-            razorpay_order_id,
-        });
+export const verifyRazorpayPayment = asyncHandler(async (req, res) => {
+  const { razorpay_order_id, razorpay_payment_id, razorpay_signature } = req.body || {};
+  if (![razorpay_order_id, razorpay_payment_id, razorpay_signature].every((v) => typeof v === "string" && v)) {
+    res.status(400);
+    throw new Error("Incomplete payment details");
+  }
+  const payment = await Payment.findOne({ razorpayOrderId: razorpay_order_id });
+  // unknown orders and other people's orders look the same
+  if (!payment || String(payment.participant) !== String(req.user._id)) {
+    res.status(404);
+    throw new Error("Payment record not found");
+  }
+  if (!validRazorpaySignature(razorpay_order_id, razorpay_payment_id, razorpay_signature)) {
+    payment.status = "failed";
+    await payment.save();
+    res.status(400);
+    throw new Error("Payment could not be verified");
+  }
+  payment.status = "paid";
+  payment.razorpayPaymentId = razorpay_payment_id;
+  payment.razorpaySignature = razorpay_signature;
+  await payment.save();
 
-      if (!payment) {
-        res.status(404);
-        throw new Error(
-          "Payment record not found"
-        );
-      }
+  const registration = await Registration.findById(payment.registration);
+  if (registration && registration.status === "payment_pending") {
+    registration.status = "paid";
+    registration.payment = payment._id;
+    await registration.save();
+    await User.updateOne({ _id: req.user._id }, { $inc: { points: 2 } });
+  }
+  res.json({ message: "Payment verified" });
+});
 
-      payment.status = "paid";
-      payment.razorpayPaymentId =
-        razorpay_payment_id;
-      payment.razorpaySignature =
-        razorpay_signature;
+/**
+ * Starts (or restarts) payment for one of the user's payment_pending
+ * registrations, e.g. after a waitlist promotion or a closed checkout.
+ */
+export const payForRegistration = asyncHandler(async (req, res) => {
+  if (!isValidId(req.params.id)) {
+    res.status(404);
+    throw new Error("Registration not found");
+  }
+  const registration = await Registration.findOne({ _id: req.params.id, participant: req.user._id }).populate("subevent");
+  if (!registration) {
+    res.status(404);
+    throw new Error("Registration not found");
+  }
+  if (registration.status !== "payment_pending") {
+    res.status(400);
+    throw new Error("This registration does not need a payment");
+  }
+  const fee = Number(registration.subevent?.entryFee || 0);
+  if (!(fee > 0)) {
+    res.status(400);
+    throw new Error("This event has no entry fee");
+  }
+  const amount = Math.round(fee * 100);
+  const order = await razorpay().orders.create({
+    amount,
+    currency: "INR",
+    receipt: `reg_${registration._id}_${Date.now().toString(36)}`.slice(0, 40),
+    notes: { subeventId: String(registration.subevent._id), participantId: String(req.user._id) },
+  });
+  const payment = await Payment.create({
+    registration: registration._id,
+    participant: req.user._id,
+    amount: fee,
+    currency: "INR",
+    status: "created",
+    razorpayOrderId: order.id,
+  });
+  registration.payment = payment._id;
+  await registration.save();
+  res.json({
+    razorpay: { keyId: process.env.RAZORPAY_KEY_ID, orderId: order.id, amount, currency: "INR" },
+  });
+});
 
-      await payment.save();
-
-      const registration =
-        await Registration.findById(
-          payment.registration
-        );
-
-      if (registration) {
-        registration.status =
-          "paid";
-        await registration.save();
-      }
-
-      res.json({
-        message:
-          "Payment verified",
-      });
-    }
+/**
+ * The student cancels their own registration or leaves the waitlist (before
+ * the session starts). Paid registrations need the coordinator (refunds).
+ * A freed seat goes to the next person on the waitlist.
+ */
+export const cancelMyRegistration = asyncHandler(async (req, res) => {
+  if (!isValidId(req.params.id)) {
+    res.status(404);
+    throw new Error("Registration not found");
+  }
+  const registration = await Registration.findOne({ _id: req.params.id, participant: req.user._id }).populate(
+    "subevent",
+    "name startAt"
   );
+  if (!registration) {
+    res.status(404);
+    throw new Error("Registration not found");
+  }
+  if (!["registered", "payment_pending", "waitlisted"].includes(registration.status)) {
+    res.status(400);
+    throw new Error(
+      registration.status === "paid"
+        ? "Paid registrations can only be cancelled by the event coordinator (for the refund)"
+        : `A ${registration.status.replace(/_/g, " ")} registration cannot be cancelled`
+    );
+  }
+  if (registration.subevent?.startAt && new Date(registration.subevent.startAt) <= new Date()) {
+    res.status(400);
+    throw new Error("This session has already started");
+  }
+  const heldSeat = registration.status !== "waitlisted";
+  const updated = await Registration.findOneAndUpdate(
+    { _id: registration._id, status: registration.status },
+    { $set: { status: "cancelled", cancelledAt: new Date() } },
+    { returnDocument: "after" }
+  );
+  if (!updated) {
+    res.status(409);
+    throw new Error("The registration changed. Refresh and try again.");
+  }
+  if (heldSeat && registration.status === "registered") {
+    await User.updateOne({ _id: req.user._id, points: { $gte: 2 } }, { $inc: { points: -2 } });
+  }
+  const promoted = heldSeat ? await promoteFromWaitlist(registration.subevent._id) : [];
+  res.json({
+    message: heldSeat ? "Registration cancelled" : "You left the waitlist",
+    promoted: promoted.length,
+  });
+});
+
   export const myRegistrations =
   asyncHandler(
     async (req, res) => {
@@ -1193,6 +1259,9 @@ export const verifyRazorpayPayment =
         }
       }
 
+      for (const reg of regs) {
+        if (reg.status === "waitlisted") reg.waitlistPosition = await waitlistPosition(reg);
+      }
       res.json({
         registrations:
           regs,
@@ -1397,6 +1466,20 @@ export const getSubeventRegistrations =
         "Invalid QR"
       );
     }
+    // Only the event's team (creator, co-coordinators, sub-event creator)
+    // or a head coordinator may check people in.
+    if (!canManageSubevent(req.user, registration.subevent, registration.subevent?.event)) {
+      res.status(403);
+      throw new Error("You can only mark attendance for events you manage");
+    }
+    if (registration.status === "payment_pending") {
+      res.status(400);
+      throw new Error("Payment pending");
+    }
+    if (!["registered", "paid", "attended"].includes(registration.status)) {
+      res.status(400);
+      throw new Error("This registration is not active");
+    }
     if (
       Number(sessionNumber) >
       registration.subevent.totalSessions
@@ -1538,15 +1621,6 @@ if (existingAttendance) {
       }
     );
   }
-  if (
-  registration.status === "payment_pending"
-) {
-  res.status(400);
-
-  throw new Error(
-    "Payment pending"
-  );
-}
   registration.status = "attended";
 
 if (!registration.attendedAt) {

@@ -35,7 +35,8 @@ const registrationSchema = new mongoose.Schema(
 
     status: {
       type: String,
-      enum: ["registered", "payment_pending", "paid", "attended", "cancelled"],
+      // waitlisted: the sub-event was full; promoted automatically when a seat frees up
+      enum: ["registered", "payment_pending", "paid", "attended", "cancelled", "waitlisted"],
       default: "registered",
       index: true,
     },
@@ -61,6 +62,17 @@ const registrationSchema = new mongoose.Schema(
     guestAccessTokenHash: { type: String, index: true, sparse: true },
     // Set when the retention job has anonymised the guest's personal data.
     guestPurgedAt: { type: Date, default: null },
+
+    // ---- Waitlist / cancellation ----
+    waitlistedAt: { type: Date, default: null },
+    promotedAt: { type: Date, default: null },
+    cancelledAt: { type: Date, default: null },
+
+    // ---- Reminder emails already sent (see utils/reminders.js) ----
+    remindersSent: {
+      day: { type: Date, default: null },
+      hour: { type: Date, default: null },
+    },
 
     // ---- Workshop test result ----
     testResult: {

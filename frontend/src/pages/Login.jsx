@@ -353,7 +353,7 @@ export default function Login() {
 
       toast.success("Login successful");
 
-      if (user.role === "coordinator") {
+      if (user.role === "coordinator" || user.role === "head_coordinator") {
         navigate("/select-mode");
       } else if (user.role === "faculty") {
         navigate("/dashboard/coordinator");

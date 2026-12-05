@@ -751,7 +751,9 @@ import { Link, useLocation } from "react-router-dom";
 import toast from "react-hot-toast";
 import { api } from "../services/api";
 import { useAuth } from "../context/AuthContext";
-import { loadRazorpay } from "../services/razorpay";
+import { openCheckout } from "../services/razorpay";
+import { confirmDialog } from "../utils/confirm";
+import { assetUrl } from "../utils/media";
 import PageHeader from "../components/ui/PageHeader";
 import EventPoster from "../components/ui/EventPoster";
 import EmptyState from "../components/ui/EmptyState";
@@ -855,6 +857,15 @@ function SubeventCard({ s, user, onRegister, busy }) {
 
         <div className="mt-auto flex flex-wrap gap-2 pt-5">
           {action}
+          {s.status === "approved" && !hasEnded && (
+            <a
+              href={assetUrl(`/api/calendar/subevents/${s._id}.ics`)}
+              className="btn btn-ghost btn-sm"
+              title="Download a calendar file with a 1-hour reminder"
+            >
+              Add to calendar
+            </a>
+          )}
           {/* Students from other colleges register as temporary guests */}
           {!user && isGuestRegistrationOpen(s) && (
             <Link to={`/guest/register/${s._id}`} className="btn btn-ghost btn-sm">
@@ -913,45 +924,34 @@ export default function Events() {
       .filter((e) => e._match && (phase === "all" && type === "all" ? true : e._subs.length > 0));
   }, [events, q, phase, type]);
 
-  const register = async (subeventId) => {
+  const register = async (subeventId, joinWaitlist = false) => {
     setBusyId(subeventId);
     try {
-      const { data } = await api.post(`/registrations/${subeventId}/register`);
+      const { data } = await api.post(`/registrations/${subeventId}/register`, joinWaitlist ? { joinWaitlist: true } : {});
 
+      if (data.waitlisted) {
+        toast.success(`You're on the waitlist (position #${data.position}). We'll email you if a place opens up.`);
+        return;
+      }
       toast.success("Registered successfully");
-
       if (!data.razorpay) return;
 
-      const ok = await loadRazorpay();
-
-      if (!ok) {
-        throw new Error("Failed to load Razorpay");
-      }
-
-      const options = {
-        key: data.razorpay.keyId,
-        amount: data.razorpay.amount,
-        currency: data.razorpay.currency,
-        order_id: data.razorpay.orderId,
-        name: "CSE Events",
-        description: "Event Registration Fee",
-
-        handler: async (response) => {
-          try {
-            await api.post("/registrations/razorpay/verify", response);
-
-            toast.success("Payment successful");
-          } catch (err) {
-            toast.error(err?.response?.data?.message || "Payment verification failed");
-          }
-        },
-      };
-
-      // eslint-disable-next-line no-undef
-      const rz = new Razorpay(options);
-
-      rz.open();
+      const paid = await openCheckout(data.razorpay, api);
+      toast[paid ? "success" : "error"](
+        paid ? "Payment successful" : "Payment not completed. You can pay later from My Registrations."
+      );
     } catch (err) {
+      // full session: offer the waitlist
+      if (err?.response?.status === 409 && err.response.data?.code === "FULL") {
+        setBusyId(null);
+        const ok = await confirmDialog(err.response.data.message, {
+          title: "Session full",
+          confirmLabel: "Join waitlist",
+          tone: "primary",
+        });
+        if (ok) await register(subeventId, true);
+        return;
+      }
       toast.error(err?.response?.data?.message || err.message || "Registration failed");
     } finally {
       setBusyId(null);

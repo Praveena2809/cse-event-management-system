@@ -19,7 +19,7 @@
 
 //         setLeaders(data);
 //       } catch (error) {
-//         console.log(error);
+//         console.error(error);
 //       }
 //     };
 
@@ -161,7 +161,7 @@ export default function Leaderboard() {
         const { data } = await api.get("/leaderboard/participants");
         setLeaders(Array.isArray(data) ? data : []);
       } catch (error) {
-        console.log(error);
+        console.error(error);
       } finally {
         setLoading(false);
       }

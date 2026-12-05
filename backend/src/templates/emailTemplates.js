@@ -294,3 +294,122 @@ export const guestAnnouncementTemplate = ({ title, message, scopeName, senderNam
     </div>
     <p>You can also see all announcements using the guest access link from your registration email.</p>`
   );
+
+/* ------------------------------------------------------------------ */
+/* Head coordinator appointments and department announcements          */
+/* ------------------------------------------------------------------ */
+
+const fmtDay = (d) =>
+  d ? new Date(d).toLocaleDateString("en-IN", { day: "numeric", month: "long", year: "numeric" }) : "";
+
+const hcBox = (inner, bg = "#f9f9f9") =>
+  `<div style="border:1px solid #ddd; padding:15px; border-radius:10px; background:${bg};">${inner}</div>`;
+
+const hcSignoff = `
+  <p style="margin-top:24px;">Regards,<br><b>Head of Department</b><br>
+  Department of Computer Science &amp; Engineering<br>
+  College of Engineering Guindy, Anna University</p>`;
+
+export const headCoordinatorAppointedTemplate = ({ name, appointedBy, termEnd, remarks, dashboardUrl }) => `
+  <div style="font-family: Arial, sans-serif; padding:20px; color:#111;">
+    <h2>You have been appointed Head Coordinator</h2>
+    <p>Hello <b>${escapeHtml(name)}</b>,</p>
+    <p>The HOD${appointedBy ? ` (${escapeHtml(appointedBy)})` : ""} has appointed you as a
+    <b>Head Coordinator</b> of the CSE department events.</p>
+    ${hcBox(`
+      <p style="margin:0 0 6px;">As a head coordinator you can oversee all department events,
+      edit or archive any event, monitor registrations and attendance, view all coordinators
+      and send announcements.</p>
+      <p style="margin:0;"><b>Term:</b> from today${termEnd ? ` until ${escapeHtml(fmtDay(termEnd))}` : " until further notice"}</p>
+      ${remarks ? `<p style="margin:6px 0 0;"><b>Remarks:</b> ${escapeHtml(remarks)}</p>` : ""}
+    `)}
+    ${dashboardUrl ? `<p><a href="${escapeHtml(dashboardUrl)}">Open the head coordinator dashboard</a></p>` : ""}
+    ${hcSignoff}
+  </div>`;
+
+export const headCoordinatorEndedTemplate = ({ name, reason, remarks, dashboardUrl }) => `
+  <div style="font-family: Arial, sans-serif; padding:20px; color:#111;">
+    <h2>Head Coordinator appointment ${reason === "completed" ? "completed" : "ended"}</h2>
+    <p>Hello <b>${escapeHtml(name)}</b>,</p>
+    <p>${
+      reason === "completed"
+        ? "Your term as a Head Coordinator has ended."
+        : "The HOD has revoked your Head Coordinator appointment."
+    } You remain a <b>Coordinator</b>: your events, registrations and coordinator
+    history are unchanged.</p>
+    ${remarks ? hcBox(`<p style="margin:0;"><b>Remarks:</b> ${escapeHtml(remarks)}</p>`) : ""}
+    ${dashboardUrl ? `<p><a href="${escapeHtml(dashboardUrl)}">Open the coordinator dashboard</a></p>` : ""}
+    <p>Thank you for your service to the department.</p>
+    ${hcSignoff}
+  </div>`;
+
+export const departmentAnnouncementTemplate = ({ title, message, senderName, senderRole, audienceLabel, url }) => `
+  <div style="font-family: Arial, sans-serif; padding:20px; color:#111;">
+    <p style="margin:0; color:#666; font-size:12px; text-transform:uppercase; letter-spacing:1px;">
+      CSE department announcement${audienceLabel ? ` · ${escapeHtml(audienceLabel)}` : ""}
+    </p>
+    <h2 style="margin-top:8px;">${escapeHtml(title)}</h2>
+    ${hcBox(`<p style="margin:0; white-space:pre-line;">${escapeHtml(message)}</p>`)}
+    <p style="color:#555;">From <b>${escapeHtml(senderName)}</b>${senderRole ? ` (${escapeHtml(senderRole)})` : ""}</p>
+    ${url ? `<p><a href="${escapeHtml(url)}">View it in your dashboard</a></p>` : ""}
+    <p style="color:#888; font-size:12px;">College of Engineering Guindy, Anna University</p>
+  </div>`;
+
+export const eventChangedTemplate = ({ eventName, lines, editorName }) => `
+  <div style="font-family: Arial, sans-serif; padding:20px; color:#111;">
+    <h2>Event update: ${escapeHtml(eventName)}</h2>
+    <p>You are registered for this event. The following details have changed:</p>
+    ${hcBox(`<ul style="margin:0; padding-left:18px;">${lines.map((l) => `<li style="margin:4px 0;">${escapeHtml(l)}</li>`).join("")}</ul>`)}
+    <p>Your registration is still valid. Please plan accordingly.</p>
+    <p style="color:#555;">Updated by ${escapeHtml(editorName || "the organisers")}.</p>
+    <p style="color:#888; font-size:12px;">CSE Department · College of Engineering Guindy, Anna University</p>
+  </div>`;
+
+export const coCoordinatorAssignedTemplate = ({ name, eventName, assignedBy, dashboardUrl }) => `
+  <div style="font-family: Arial, sans-serif; padding:20px; color:#111;">
+    <h2>You are now a co-coordinator of ${escapeHtml(eventName)}</h2>
+    <p>Hello <b>${escapeHtml(name)}</b>,</p>
+    <p>${escapeHtml(assignedBy)} has added you to the coordinating team for <b>${escapeHtml(eventName)}</b>.
+    You can now manage its sub-events, registrations, attendance, winners and certificates from your coordinator dashboard.</p>
+    ${dashboardUrl ? `<p><a href="${escapeHtml(dashboardUrl)}">Open My Events</a></p>` : ""}
+    <p style="color:#888; font-size:12px;">CSE Department · College of Engineering Guindy, Anna University</p>
+  </div>`;
+
+export const waitlistPromotedTemplate = ({ name, subeventName, eventName, startAt, needsPayment, entryFee, url }) => `
+  <div style="font-family: Arial, sans-serif; padding:20px; color:#111;">
+    <h2>Good news — a spot opened up!</h2>
+    <p>Hello <b>${escapeHtml(name)}</b>,</p>
+    <p>You were on the waitlist for <b>${escapeHtml(subeventName)}</b>${eventName ? ` (${escapeHtml(eventName)})` : ""}
+    and you now have a place.</p>
+    ${hcBox(`
+      <p style="margin:0;"><b>Starts:</b> ${escapeHtml(fmtDay(startAt))} ${startAt ? escapeHtml(new Date(startAt).toLocaleTimeString("en-IN", { timeZone: "Asia/Kolkata", hour: "2-digit", minute: "2-digit" })) : ""}</p>
+      ${
+        needsPayment
+          ? `<p style="margin:8px 0 0;"><b>Action needed:</b> pay the entry fee of ₹${escapeHtml(entryFee)} from My Registrations to confirm your place.</p>`
+          : `<p style="margin:8px 0 0;">Your registration is confirmed. Your attendance QR code is attached.</p><img src="cid:eventqr" alt="Attendance QR" width="180" height="180" style="margin-top:10px;" />`
+      }
+    `)}
+    ${url ? `<p><a href="${escapeHtml(url)}">Open My Registrations</a></p>` : ""}
+    <p style="color:#888; font-size:12px;">CSE Department · College of Engineering Guindy, Anna University</p>
+  </div>`;
+
+export const waitlistJoinedTemplate = ({ name, subeventName, position }) => `
+  <div style="font-family: Arial, sans-serif; padding:20px; color:#111;">
+    <h2>You're on the waitlist</h2>
+    <p>Hello <b>${escapeHtml(name)}</b>,</p>
+    <p><b>${escapeHtml(subeventName)}</b> is full, so you have joined its waitlist at position <b>#${escapeHtml(position)}</b>.</p>
+    <p>If a place opens up you'll be moved in automatically and we'll email you. You can leave the waitlist any time from My Registrations.</p>
+    <p style="color:#888; font-size:12px;">CSE Department · College of Engineering Guindy, Anna University</p>
+  </div>`;
+
+export const sessionReminderTemplate = ({ name, subeventName, eventName, startAt, venue, soon, url }) => `
+  <div style="font-family: Arial, sans-serif; padding:20px; color:#111;">
+    <h2>${soon ? "Starting in about an hour" : "Reminder: tomorrow"} — ${escapeHtml(subeventName)}</h2>
+    <p>Hello <b>${escapeHtml(name || "there")}</b>,</p>
+    <p>This is a reminder that <b>${escapeHtml(subeventName)}</b>${eventName ? ` (${escapeHtml(eventName)})` : ""} starts
+    <b>${escapeHtml(new Date(startAt).toLocaleString("en-IN", { timeZone: "Asia/Kolkata", dateStyle: "medium", timeStyle: "short" }))}</b>.</p>
+    ${hcBox(`<p style="margin:0;"><b>Venue:</b> ${escapeHtml(venue || "TBA")}</p>
+      <p style="margin:6px 0 0;">Keep your attendance QR code ready${soon ? " and arrive a few minutes early" : ""}.</p>`)}
+    ${url ? `<p><a href="${escapeHtml(url)}">View your registration</a></p>` : ""}
+    <p style="color:#888; font-size:12px;">CSE Department · College of Engineering Guindy, Anna University</p>
+  </div>`;

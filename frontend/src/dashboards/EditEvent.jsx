@@ -21,6 +21,9 @@ import {
     const [poster, setPoster] = useState(null);
     const [loading, setLoading] = useState(false);
     const { id } = useParams();
+    // approved events (edited directly by head coordinators/HOD) are saved, not resubmitted
+    const [eventStatus, setEventStatus] = useState("");
+    const directEdit = ["approved", "cancel_requested"].includes(eventStatus);
 const navigate = useNavigate();
     const [venues, setVenues] =
     useState([]);
@@ -52,18 +55,18 @@ const navigate = useNavigate();
     
       loadVenues();
     }, []);
+    // reload when the route's event id changes
     useEffect(() => {
         loadEvent();
-      }, []);
+      }, [id]); // eslint-disable-line react-hooks/exhaustive-deps
       
       const loadEvent = async () => {
         try {
           const { data } = await api.get(
             `/events/${id}/edit`
           );
-          console.log(data);
-console.log(data.subevents);
       
+          setEventStatus(data.event.status || "");
           setForm({
             name: data.event.name || "",
             description: data.event.description || "",
@@ -296,8 +299,7 @@ console.log(data.subevents);
         if (poster) {
           fd.append("poster", poster);
         }
-        console.log(subevents);
-        await api.put(
+        const { data: { event: editedEvent, notified = 0 } = {} } = await api.put(
             `/events/${id}`,
             fd,
             {
@@ -307,12 +309,19 @@ console.log(data.subevents);
             }
           );
   
+          // head coordinators edit any event from their own workspace;
+          // approved events stay approved after a direct edit
+          const inHead = window.location.pathname.startsWith("/dashboard/head-coordinator");
           toast.success(
-            "Event resubmitted for approval"
+            editedEvent?.status === "approved"
+              ? notified
+                ? `Event updated — ${notified} registered participant(s) notified`
+                : "Event updated"
+              : "Event resubmitted for approval"
           );
-          
+
           navigate(
-            "/dashboard/coordinator/my-events"
+            inHead ? "/dashboard/head-coordinator/events" : "/dashboard/coordinator/my-events"
           );
   
         setForm({
@@ -338,8 +347,13 @@ console.log(data.subevents);
     return (
       <div className="space-y-4">
         <h3 className="page-title">
-        Edit & Resubmit Event
+        {directEdit ? "Edit Event" : "Edit & Resubmit Event"}
         </h3>
+        {directEdit && (
+          <p className="text-sm text-muted">
+            This event is approved. Your changes apply immediately and it stays approved.
+          </p>
+        )}
   
         <form
           onSubmit={onSubmit}
@@ -1138,8 +1152,10 @@ console.log(data.subevents);
             className="btn btn-primary md:col-span-2"
           >
             {loading
-              ? "Creating..."
-              : "Resubmit Event"}
+              ? "Saving..."
+              : directEdit
+                ? "Save changes"
+                : "Resubmit Event"}
           </button>
         </form>
       </div>

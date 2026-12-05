@@ -38,12 +38,15 @@ import {
   verifyCertificate,
   verifyRazorpayPayment,
   getEventFeedbacks,
+  payForRegistration,
+  cancelMyRegistration,
 } from "../controllers/registrationController.js";
 
 import {
   protect,
   requireRole,
   COORDINATOR_ROLES,
+  STUDENT_ROLES,
 } from "../middleware/authMiddleware.js";
 
 const router = express.Router();
@@ -56,7 +59,7 @@ const router = express.Router();
 router.get(
   "/me",
   protect,
-  requireRole("participant", "coordinator"),
+  requireRole(...STUDENT_ROLES),
   myRegistrations
 );
 
@@ -64,7 +67,7 @@ router.get(
 router.post(
   "/:subeventId/register",
   protect,
-  requireRole("participant", "coordinator"),
+  requireRole(...STUDENT_ROLES),
   registerForSubevent
 );
 
@@ -72,15 +75,31 @@ router.post(
 router.post(
   "/razorpay/verify",
   protect,
-  requireRole("participant", "coordinator"),
+  requireRole(...STUDENT_ROLES),
   verifyRazorpayPayment
+);
+
+// Pay for a payment_pending registration (e.g. promoted from the waitlist)
+router.post(
+  "/:id/pay",
+  protect,
+  requireRole(...STUDENT_ROLES),
+  payForRegistration
+);
+
+// Cancel my registration / leave the waitlist
+router.patch(
+  "/:id/cancel",
+  protect,
+  requireRole(...STUDENT_ROLES),
+  cancelMyRegistration
 );
 
 // Submit feedback
 router.post(
   "/feedback/:registrationId",
   protect,
-  requireRole("participant", "coordinator"),
+  requireRole(...STUDENT_ROLES),
   submitFeedback
 );
 
@@ -88,7 +107,7 @@ router.post(
 router.get(
   "/certificate/:registrationId",
   protect,
-  requireRole("participant", "coordinator"),
+  requireRole(...STUDENT_ROLES),
   downloadCertificate
 );
 

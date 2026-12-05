@@ -15,25 +15,14 @@ export default function ManageEvents() {
   const [loading, setLoading] =
     useState(true);
 
-  const fetchEvents =
-    async () => {
-      try {
-        const { data } =
-          await api.get(
-            "/events/public"
-          );
-
-        setEvents(
-          data.events || []
-        );
-      } catch {
-        toast.error(
-          "Failed to load events"
-        );
-      } finally {
-        setLoading(false);
-      }
-    };
+  const fetchEvents = () =>
+    api
+      .get("/events/public")
+      .then(
+        ({ data }) => setEvents(data.events || []),
+        () => toast.error("Failed to load events")
+      )
+      .finally(() => setLoading(false));
 
   useEffect(() => {
     fetchEvents();

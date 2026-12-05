@@ -7,7 +7,7 @@ import Stat from "../components/ui/Stat";
 import Panel from "../components/ui/Panel";
 import { ROLE_LABELS } from "../utils/roles";
 
-const ROLE_ORDER = ["participant", "coordinator", "faculty", "hod", "admin"];
+const ROLE_ORDER = ["participant", "coordinator", "head_coordinator", "faculty", "hod", "admin"];
 
 export default function AdminOverview() {
   const [users, setUsers] = useState([]);

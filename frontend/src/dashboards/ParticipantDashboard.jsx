@@ -1,6 +1,8 @@
 import {
   ClipboardDocumentListIcon,
+  HandRaisedIcon,
   IdentificationIcon,
+  UserIcon,
   Squares2X2Icon,
   TrophyIcon,
   UserCircleIcon,
@@ -14,8 +16,10 @@ export default function ParticipantDashboard() {
       links={[
         { to: "/dashboard/participant", label: "Overview", end: true, icon: Squares2X2Icon, section: "Workspace" },
         { to: "/dashboard/participant/registrations", label: "My Registrations", icon: ClipboardDocumentListIcon, section: "Workspace" },
+        { to: "/dashboard/participant/volunteer", label: "Volunteer", icon: HandRaisedIcon, section: "Workspace" },
         { to: "/leaderboard", label: "Leaderboard", icon: TrophyIcon, section: "Workspace" },
         { to: "/dashboard/participant/apply-coordinator", label: "Apply as Coordinator", icon: IdentificationIcon, section: "Account" },
+        { to: "/dashboard/participant/portfolio", label: "Portfolio", icon: UserIcon, section: "Account" },
         { to: "/dashboard/participant/profile", label: "Profile", icon: UserCircleIcon, section: "Account" },
       ]}
     />

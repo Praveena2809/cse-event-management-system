@@ -20,29 +20,14 @@ export default function PendingApprovals() {
       setStandaloneReviews,
     ] = useState({});
 
-  const load = async () => {
-    const { data } =
-      await api.get(
-        "/events/hod/pending"
-      );
-      console.log("HOD DATA", data);
-      console.log(
-        "PENDING SUBEVENTS",
-        data.pendingSubevents
-      );
-    // setData({
-    //   events:
-    //     data.events || [],
-    //   subevents:
-    //     data.subevents ||
-    //     [],
-    // });
-    setData({
-      proposals: data.proposals || [],
-      pendingSubevents: data.pendingSubevents || [],
-      cancellationRequests: data.cancellationRequests || [],
-    });
-  };
+  const load = () =>
+    api.get("/events/hod/pending").then(({ data }) =>
+      setData({
+        proposals: data.proposals || [],
+        pendingSubevents: data.pendingSubevents || [],
+        cancellationRequests: data.cancellationRequests || [],
+      })
+    );
 
   useEffect(() => {
     load();
@@ -52,71 +37,13 @@ export default function PendingApprovals() {
   // NORMAL EVENT APPROVAL
   //
 
-  const approveEvent =
-    async (id) => {
-      await api.post(
-        `/events/hod/events/${id}/approve`
-      );
 
-      toast.success(
-        "Event approved"
-      );
-
-      load();
-    };
-
-  const rejectEvent =
-    async (id) => {
-      await api.post(
-        `/events/hod/events/${id}/reject`,
-        {
-          reason:
-            reason[id] ||
-            "Not specified",
-        }
-      );
-
-      toast.success(
-        "Event rejected"
-      );
-
-      load();
-    };
 
   //
   // SUBEVENT APPROVAL
   //
 
-  const approveSubevent =
-    async (id) => {
-      await api.post(
-        `/events/hod/subevents/${id}/approve`
-      );
 
-      toast.success(
-        "Subevent approved"
-      );
-
-      load();
-    };
-
-  const rejectSubevent =
-    async (id) => {
-      await api.post(
-        `/events/hod/subevents/${id}/reject`,
-        {
-          reason:
-            reason[id] ||
-            "Not specified",
-        }
-      );
-
-      toast.success(
-        "Subevent rejected"
-      );
-
-      load();
-    };
     const reviewStandaloneSubevent =
   async (subevent) => {
     const review =
@@ -249,26 +176,6 @@ export default function PendingApprovals() {
   // NEW: RESCHEDULE APPROVAL
   //
 
-  const approveReschedule =
-    async (id) => {
-      try {
-        await api.patch(
-          `/events/hod/events/${id}/approve-reschedule`
-        );
-
-        toast.success(
-          "Event rescheduled"
-        );
-
-        load();
-      } catch (err) {
-        toast.error(
-          err?.response?.data
-            ?.message ||
-            "Failed"
-        );
-      }
-    };
 
   return (
     <div className="space-y-6">

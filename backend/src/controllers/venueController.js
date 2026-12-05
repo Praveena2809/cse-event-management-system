@@ -42,6 +42,7 @@ export const checkAvailability = asyncHandler(async (req, res) => {
   const bookings = await Subevent.find({
     venue: venueId,
     status: { $ne: "rejected" },
+    deletedAt: null,
   }).select("name startAt endAt");
 
   const conflicts = bookings.filter((b) => isOverlapping(start, end, b.startAt, b.endAt));
@@ -51,7 +52,7 @@ export const checkAvailability = asyncHandler(async (req, res) => {
 
   for (const v of allVenues) {
     if (String(v._id) === String(venueId)) continue;
-    const otherBookings = await Subevent.find({ venue: v._id, status: { $ne: "rejected" } }).select(
+    const otherBookings = await Subevent.find({ venue: v._id, status: { $ne: "rejected" }, deletedAt: null }).select(
       "startAt endAt"
     );
     const hasConflict = otherBookings.some((b) => isOverlapping(start, end, b.startAt, b.endAt));

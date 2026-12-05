@@ -24,10 +24,7 @@ export const sendEmail = async ({
         attachments,
       });
 
-    console.log(
-      "✅ Email sent:",
-      info.messageId
-    );
+    if (process.env.NODE_ENV !== "test") console.log("✅ Email sent:", info.messageId);
 
     return info;
   } catch (error) {

@@ -298,6 +298,10 @@ import { useEffect, useState } from "react";
 import toast from "react-hot-toast";
 import { api, getErrorMessage } from "../services/api";
 import CertificateStatus from "../components/CertificateStatus";
+import StatusBadge from "../components/ui/StatusBadge";
+import CalendarSync from "../components/CalendarSync";
+import { openCheckout } from "../services/razorpay";
+import { confirmDialog } from "../utils/confirm";
 
 function downloadBlob(blob, filename) {
   const url =
@@ -319,9 +323,49 @@ function downloadBlob(blob, filename) {
   );
 }
 
+const CANCELLABLE = ["registered", "payment_pending", "waitlisted"];
+
 export default function MyRegistrations() {
   const [items, setItems] =
     useState([]);
+  const [busyId, setBusyId] = useState(null);
+  const [now] = useState(() => Date.now());
+  const started = (r) => r.subevent?.startAt && new Date(r.subevent.startAt).getTime() <= now;
+
+  const payNow = async (r) => {
+    setBusyId(r._id);
+    try {
+      const { data } = await api.post(`/registrations/${r._id}/pay`);
+      const paid = await openCheckout(data.razorpay, api);
+      toast[paid ? "success" : "error"](paid ? "Payment successful — your place is confirmed" : "Payment not completed");
+      if (paid) await load();
+    } catch (err) {
+      toast.error(err?.response?.data?.message || err.message || "Payment failed");
+    } finally {
+      setBusyId(null);
+    }
+  };
+
+  const cancel = async (r) => {
+    const waitlisted = r.status === "waitlisted";
+    const ok = await confirmDialog(
+      waitlisted
+        ? `Leave the waitlist for ${r.subevent?.name}?`
+        : `Cancel your registration for ${r.subevent?.name}? Your place goes to the next person on the waitlist.`,
+      { title: waitlisted ? "Leave waitlist" : "Cancel registration", confirmLabel: waitlisted ? "Leave" : "Cancel registration", tone: "danger" }
+    );
+    if (!ok) return;
+    setBusyId(r._id);
+    try {
+      const { data } = await api.patch(`/registrations/${r._id}/cancel`);
+      toast.success(data.message);
+      await load();
+    } catch (err) {
+      toast.error(err?.response?.data?.message || "Could not cancel");
+    } finally {
+      setBusyId(null);
+    }
+  };
 
   const [rating, setRating] =
     useState(5);
@@ -344,18 +388,8 @@ export default function MyRegistrations() {
     setSelectedRegistration,
   ] = useState(null);
 
-  const load =
-    async () => {
-      const { data } =
-        await api.get(
-          "/registrations/me"
-        );
-
-      setItems(
-        data.registrations ||
-          []
-      );
-    };
+  const load = () =>
+    api.get("/registrations/me").then(({ data }) => setItems(data.registrations || []));
 
   useEffect(() => {
     load();
@@ -454,6 +488,8 @@ export default function MyRegistrations() {
         </button>
       </div>
 
+      <CalendarSync />
+
       <div className="space-y-3">
         {items.map((r) => (
           <div
@@ -479,10 +515,14 @@ export default function MyRegistrations() {
                   }
                 </p>
 
-                <p className="mt-2 text-xs text-muted">
-                  Status:
-                  {" "}
-                  {r.status}
+                <p className="mt-2 flex flex-wrap items-center gap-2 text-xs text-muted">
+                  <StatusBadge status={r.status} />
+                  {r.status === "waitlisted" && r.waitlistPosition && (
+                    <span>
+                      Position #{r.waitlistPosition} — you'll be moved in automatically if a place opens up
+                    </span>
+                  )}
+                  {r.status === "payment_pending" && <span>Pay the entry fee to confirm your place</span>}
                 </p>
 
                 {/* Certificate & workshop test eligibility */}
@@ -493,6 +533,17 @@ export default function MyRegistrations() {
                 </div>
 
                 <div className="mt-3 flex flex-wrap gap-2">
+                  {r.status === "payment_pending" && (
+                    <button type="button" onClick={() => payNow(r)} disabled={busyId === r._id} className="btn btn-primary btn-sm">
+                      Pay now
+                    </button>
+                  )}
+                  {CANCELLABLE.includes(r.status) && !started(r) && (
+                    <button type="button" onClick={() => cancel(r)} disabled={busyId === r._id} className="btn btn-ghost btn-sm text-danger">
+                      {r.status === "waitlisted" ? "Leave waitlist" : "Cancel registration"}
+                    </button>
+                  )}
+                  {!["waitlisted", "cancelled"].includes(r.status) && (
                   <button
                     onClick={() =>
                       downloadCertificate(
@@ -512,6 +563,7 @@ export default function MyRegistrations() {
                     Download
                     Certificate
                   </button>
+                  )}
 
                   {r.status ===
                     "attended" &&
@@ -545,7 +597,11 @@ export default function MyRegistrations() {
               </div>
 
               <div className="rounded-lg bg-surface-2 p-2">
-                {r.qrPngDataUrl ? (
+                {["waitlisted", "cancelled"].includes(r.status) ? (
+                  <div className="flex h-28 items-center justify-center px-2 text-center text-xs text-muted">
+                    {r.status === "waitlisted" ? "QR issued when you get a place" : "Cancelled"}
+                  </div>
+                ) : r.qrPngDataUrl ? (
                   <img
                     src={
                       r.qrPngDataUrl

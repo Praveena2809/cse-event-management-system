@@ -25,14 +25,10 @@ export default function HodFeedbacks() {
     setFeedbackEvents] =
     useState([]);
 
-  useEffect(() => {
-    load();
-  }, []);
 
   const load =
     async () => {
       try {
-        setLoading(true);
 
         const res =
           await api.get(
@@ -109,6 +105,12 @@ export default function HodFeedbacks() {
         setLoading(false);
       }
     };
+
+
+  useEffect(() => {
+    // deferred so the loader's state updates happen outside the effect body
+    Promise.resolve().then(load);
+  }, []);  
 
   if (loading) {
     return (

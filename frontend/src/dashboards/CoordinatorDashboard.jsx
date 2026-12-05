@@ -1,9 +1,12 @@
 import {
+  BanknotesIcon,
   CheckBadgeIcon,
+  HandRaisedIcon,
   DocumentPlusIcon,
   MegaphoneIcon,
   QrCodeIcon,
   RectangleStackIcon,
+  ShieldCheckIcon,
   Squares2X2Icon,
   TrophyIcon,
   UserGroupIcon,
@@ -23,8 +26,13 @@ export default function CoordinatorDashboard() {
         { to: "/dashboard/coordinator/attendance", label: "Attendance", icon: UserGroupIcon, section: "Operations" },
         { to: "/dashboard/coordinator/qr-attendance", label: "QR Attendance", icon: QrCodeIcon, section: "Operations" },
         { to: "/dashboard/coordinator/certificate-templates", label: "Certificate Templates", icon: CheckBadgeIcon, section: "Operations" },
+        { to: "/dashboard/coordinator/volunteers", label: "Volunteers", icon: HandRaisedIcon, section: "Operations" },
+        { to: "/dashboard/coordinator/budgets", label: "Budgets", icon: BanknotesIcon, section: "Operations" },
         { to: "/dashboard/coordinator/announcements", label: "Announcements", icon: MegaphoneIcon, section: "Communicate" },
         { to: "/dashboard/coordinator/leaderboard", label: "Leaderboard", icon: TrophyIcon, section: "Communicate" },
+        ...(user?.role === "head_coordinator"
+          ? [{ to: "/dashboard/head-coordinator", label: "Head coordinator workspace", icon: ShieldCheckIcon, section: "Switch" }]
+          : []),
       ]}
     />
   );

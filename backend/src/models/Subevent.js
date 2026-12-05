@@ -288,6 +288,12 @@ certificateSettings: {
         ref: "User",
         required: true,
       },
+
+      // mirrors the parent event's soft deletion (frees the venue slot)
+      deletedAt: {
+        type: Date,
+        default: null,
+      },
     },
     {
       timestamps: true,

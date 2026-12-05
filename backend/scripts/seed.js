@@ -4,6 +4,7 @@ dotenv.config();
 import mongoose from "mongoose";
 import { User } from "../src/models/User.js";
 import { Venue } from "../src/models/Venue.js";
+import { HeadCoordinatorAppointment } from "../src/models/HeadCoordinatorAppointment.js";
 
 const connect = async () => {
   if (!process.env.MONGO_URI) throw new Error("MONGO_URI missing in environment");
@@ -20,6 +21,13 @@ const upsertUser = async ({ name, email, role, password, extra = {} }) => {
     existing.password = password;
     Object.assign(existing, extra);
     await existing.save();
+    // re-seeding resets roles: end any appointment the role no longer matches
+    if (role !== "head_coordinator") {
+      await HeadCoordinatorAppointment.updateMany(
+        { user: existing._id, status: "active" },
+        { $set: { status: "revoked", endedAt: new Date(), endRemarks: "Reset by seed script" } }
+      );
+    }
     return existing;
   }
 
@@ -65,13 +73,28 @@ const run = async () => {
     password,
     extra: { phone: "9000000005", department: "CSE" },
   });
-  await upsertUser({
+  const hod = await upsertUser({
     name: "Sample HOD",
     email: "hod@example.com",
     role: "hod",
     password,
     extra: { phone: "9000000003" },
   });
+  // a head coordinator is a coordinator appointed by the HOD
+  const head = await upsertUser({
+    name: "Sample Head Coordinator",
+    email: "headcoordinator@example.com",
+    role: "head_coordinator",
+    password,
+    extra: { registerNumber: "CSE002", year: "4", section: "B", department: "CSE", phone: "9000000006" },
+  });
+  if (!(await HeadCoordinatorAppointment.exists({ user: head._id, status: "active" }))) {
+    await HeadCoordinatorAppointment.create({
+      user: head._id,
+      appointedBy: hod._id,
+      remarks: "Seeded sample appointment",
+    });
+  }
   await upsertUser({
     name: "Sample Admin",
     email: "admin@example.com",
@@ -88,6 +111,7 @@ const run = async () => {
   console.log("Sample logins (password for all): Password123!");
   console.log("- participant@example.com (participant)");
   console.log("- coordinator@example.com (coordinator)");
+  console.log("- headcoordinator@example.com (head coordinator)");
   console.log("- faculty@example.com (faculty)");
   console.log("- hod@example.com (hod)");
   console.log("- admin@example.com (admin)");

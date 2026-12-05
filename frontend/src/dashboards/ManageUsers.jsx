@@ -20,10 +20,7 @@ export default function ManageUsers() {
   const [sort, setSort] = useState({ col: "name", dir: "asc" });
   const [page, setPage] = useState(1);
 
-  const load = async () => {
-    const { data } = await api.get("/admin/users");
-    setUsers(data.users || []);
-  };
+  const load = () => api.get("/admin/users").then(({ data }) => setUsers(data.users || []));
 
   useEffect(() => {
     load();
@@ -179,6 +176,11 @@ export default function ManageUsers() {
                       )}
                     </td>
                     <td>
+                      {u.role === "head_coordinator" ? (
+                        <span className="badge badge-accent" title="Appointed by the HOD. The HOD revokes it from Manage Head Coordinators.">
+                          head coordinator
+                        </span>
+                      ) : (
                       <select
                         value={u.role}
                         onChange={(e) => updateRole(u._id, e.target.value)}
@@ -191,6 +193,7 @@ export default function ManageUsers() {
                         <option value="hod">hod</option>
                         <option value="admin">admin</option>
                       </select>
+                      )}
                     </td>
                     <td className="text-right">
                       <button onClick={() => remove(u._id)} className="btn btn-danger btn-sm">

@@ -46,3 +46,17 @@ export const imageUpload = multer({
     cb(err);
   },
 });
+
+// Announcement attachments: PDF or PNG/JPG, up to 5 MB.
+export const attachmentUpload = multer({
+  storage,
+  limits: { fileSize: 5 * 1024 * 1024 },
+  fileFilter(req, file, cb) {
+    const okType = ["application/pdf", "image/png", "image/jpeg"].includes(file.mimetype);
+    const okExt = /\.(pdf|png|jpe?g)$/i.test(file.originalname || "");
+    if (okType && okExt) return cb(null, true);
+    const err = new Error("Attachments must be a PDF, PNG or JPG file");
+    err.statusCode = 400;
+    cb(err);
+  },
+});

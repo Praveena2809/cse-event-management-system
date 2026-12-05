@@ -6,10 +6,7 @@ export default function ManageVenues() {
   const [venues, setVenues] = useState([]);
   const [form, setForm] = useState({ name: "", location: "", capacity: "", notes: "" });
 
-  const load = async () => {
-    const { data } = await api.get("/venues");
-    setVenues(data.venues || []);
-  };
+  const load = () => api.get("/venues").then(({ data }) => setVenues(data.venues || []));
 
   useEffect(() => {
     load();

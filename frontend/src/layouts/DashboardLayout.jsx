@@ -11,7 +11,8 @@ import {
   XMarkIcon,
 } from "@heroicons/react/24/outline";
 import { useAuth } from "../context/AuthContext";
-import { ROLE_LABELS } from "../utils/roles";
+import { MULTI_MODE_ROLES, ROLE_LABELS, STUDENT_ROLES } from "../utils/roles";
+import NotificationBell from "../components/NotificationBell";
 import { pad2 } from "../utils/format";
 import Logo from "../components/ui/Logo";
 import { ChromeShape } from "../components/ui/Chrome";
@@ -247,6 +248,7 @@ export default function DashboardLayout({ title, links, home }) {
           </nav>
 
           <LiveClock className="hidden md:inline-flex" />
+          <NotificationBell />
           <ThemeToggle />
 
           <Menu as="div" className="relative">
@@ -268,14 +270,14 @@ export default function DashboardLayout({ title, links, home }) {
                 <span className="badge badge-accent mt-2">{roleLabel}</span>
               </div>
               <div className="p-1.5">
-                {user?.role === "participant" && (
+                {STUDENT_ROLES.includes(user?.role) && (
                   <MenuItem>
                     <Link to="/dashboard/participant/profile" className="flex items-center gap-3 px-3 py-2 text-sm text-fg-2 data-[focus]:bg-surface-2 data-[focus]:text-fg">
                       <UserCircleIcon className="h-4 w-4" /> Profile & settings
                     </Link>
                   </MenuItem>
                 )}
-                {user?.role === "coordinator" && (
+                {MULTI_MODE_ROLES.includes(user?.role) && (
                   <MenuItem>
                     <Link to="/select-mode" className="flex items-center gap-3 px-3 py-2 text-sm text-fg-2 data-[focus]:bg-surface-2 data-[focus]:text-fg">
                       <ArrowsRightLeftIcon className="h-4 w-4" /> Switch dashboard mode

@@ -71,6 +71,12 @@ import adminRoutes from "./routes/adminRoutes.js";
 import announcementRoutes from "./routes/announcementRoutes.js";
 import leaderboardRoutes from "./routes/leaderboardRoutes.js";
 import guestRoutes from "./routes/guestRoutes.js";
+import headCoordinatorRoutes from "./routes/headCoordinatorRoutes.js";
+import volunteerRoutes from "./routes/volunteerRoutes.js";
+import budgetRoutes from "./routes/budgetRoutes.js";
+import reportRoutes from "./routes/reportRoutes.js";
+import calendarRoutes from "./routes/calendarRoutes.js";
+import portfolioRoutes from "./routes/portfolioRoutes.js";
 
 export const app = express();
 
@@ -102,7 +108,8 @@ app.use(
   })
 );
 
-app.use(morgan("dev"));
+// request logs (silent under the test runner)
+if (process.env.NODE_ENV !== "test") app.use(morgan("dev"));
 
 // Local static files
 app.use(
@@ -162,6 +169,14 @@ app.use(
   "/api/guest",
   guestRoutes
 );
+
+// Head coordinator appointments and department oversight
+app.use("/api/head-coordinators", headCoordinatorRoutes);
+app.use("/api/volunteers", volunteerRoutes);
+app.use("/api/budgets", budgetRoutes);
+app.use("/api/reports", reportRoutes);
+app.use("/api/calendar", calendarRoutes);
+app.use("/api/portfolio", portfolioRoutes);
 
 // Error handlers
 app.use(notFound);

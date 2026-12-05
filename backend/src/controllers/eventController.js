@@ -12,15 +12,21 @@ import { User }
   import { sendEmail } from "../utils/email.js";
 import { evaluateCertificateEligibility } from "../utils/certificateEligibility.js";
 import {
+  assertNotDeleted,
   canManageEvent,
+  canManageSubevent,
   isValidId,
   loadManagedSubevent,
 } from "../utils/eventAccess.js";
 
 import {
+  coCoordinatorAssignedTemplate,
   eventApprovalTemplate,
   eventRejectionTemplate,
 } from "../templates/emailTemplates.js";
+import { recordChange, snapshot, trackEventChange } from "../utils/eventChanges.js";
+import { clientUrl, notify } from "../utils/headCoordinators.js";
+import { promoteFromWaitlist } from "../utils/waitlist.js";
 
 const isOverlapping = (aStart, aEnd, bStart, bEnd) => {
   return aStart < bEnd && bStart < aEnd;
@@ -29,9 +35,9 @@ const isOverlapping = (aStart, aEnd, bStart, bEnd) => {
 
 // Public: approved events + approved subevents (used on Home page)
 export const listPublicEvents = asyncHandler(async (req, res) => {
-  const events = await Event.find({ status: "approved" }).sort({ date: 1 }).lean();
+  const events = await Event.find({ status: "approved", deletedAt: null }).sort({ date: 1 }).lean();
   const eventIds = events.map((e) => e._id);
-  const subevents = await Subevent.find({ event: { $in: eventIds }, status: "approved" })
+  const subevents = await Subevent.find({ event: { $in: eventIds }, status: "approved", deletedAt: null })
     .populate("venue", "name location")
     .sort({ startAt: 1 })
     .lean();
@@ -63,6 +69,7 @@ export const getEventForEdit = asyncHandler(async (req, res) => {
     res.status(403);
     throw new Error("You can only edit your own events");
   }
+  assertNotDeleted(res, event);
 
   const subevents = await Subevent.find({
     event: req.params.id,
@@ -88,10 +95,13 @@ export const resubmitEventProposal = async (req, res) => {
       .json({ message: "Event not found" });
   }
 
-  if (String(event.createdBy) !== String(req.user._id)) {
+  if (!canManageEvent(req.user, event)) {
     return res
       .status(403)
       .json({ message: "You can only resubmit your own events" });
+  }
+  if (event.deletedAt) {
+    return res.status(410).json({ message: "This event has been deleted" });
   }
 
   if (!["revision_requested", "rejected"].includes(event.status)) {
@@ -118,13 +128,17 @@ export const resubmitEventProposal = async (req, res) => {
   });
 };
 export const getEventById = asyncHandler(async (req, res) => {
+  if (!isValidId(req.params.id)) {
+    res.status(404);
+    throw new Error("Event not found");
+  }
   const event = await Event.findById(req.params.id).lean();
-  if (!event) {
+  if (!event || event.deletedAt) {
     res.status(404);
     throw new Error("Event not found");
   }
 
-  const subevents = await Subevent.find({ event: event._id })
+  const subevents = await Subevent.find({ event: event._id, deletedAt: null })
     .populate("venue", "name location")
     .sort({ startAt: 1 })
     .lean();
@@ -160,9 +174,6 @@ export const getEventById = asyncHandler(async (req, res) => {
 // });
 export const createMainEvent =
   asyncHandler(async (req, res) => {
-    console.log("CREATE MAIN EVENT HIT");
-    console.log("FILES RECEIVED:");
-console.log(req.files);
     const {
       name,
       description,
@@ -174,7 +185,6 @@ console.log(req.files);
       // NEW
       subevents = "[]",
     } = req.body;
-    console.log("REQ FILE:", req.file);
     const mainPoster = req.files?.find(
       (f) => f.fieldname === "poster"
     );
@@ -193,7 +203,6 @@ console.log(req.files);
         `/uploads/${mainPoster.filename}`;
     }
     
-    console.log("EVENT POSTER URL:", posterUrl);
 
 
 
@@ -310,22 +319,24 @@ if (posterFile?.path) {
     });
   });
 export const updateMainEvent = asyncHandler(async (req, res) => {
-  console.log("UPDATE EVENT HIT");
-console.log(req.body);
-console.log(req.files);
-  console.log("UPDATE EVENT HIT");
-console.log(req.params.id);
-console.log(req.body);
   const event = await Event.findById(req.params.id);
   if (!event) {
     res.status(404);
     throw new Error("Event not found");
   }
-  if (String(event.createdBy) !== String(req.user._id)) {
+  if (!canManageEvent(req.user, event)) {
     res.status(403);
     throw new Error("You can only edit your own events");
   }
+  assertNotDeleted(res, event);
+
+  // Head coordinators (and the HOD) oversee every event and may edit an
+  // approved event directly: it stays approved and is not sent back for review.
+  const before = await snapshot(event._id);
+  const overseer = ["hod", "head_coordinator"].includes(req.user.role);
+  const directEdit = overseer && ["approved", "cancel_requested"].includes(event.status);
   if (
+    !directEdit &&
     ![
       "pending_review",
       "rejected",
@@ -345,7 +356,6 @@ console.log(req.body);
     const uploaded = await uploadToCloudinaryIfConfigured(req.file.path, "cse-events/posters");
     event.posterUrl = uploaded.url || `/uploads/${req.file.filename}`;
   }
-  console.log("BEFORE SAVE", req.body);
   // resubmission clears rejection reason
   if (
     ["rejected", "revision_requested"].includes(
@@ -371,11 +381,6 @@ console.log(req.body);
       }
     );
   }
-  console.log("UPDATED EVENT", {
-    name: event.name,
-    description: event.description,
-    budgetEstimate: event.budgetEstimate,
-  });
   if (req.body.subevents) {
 
     const parsedSubevents =
@@ -418,9 +423,9 @@ console.log(req.body);
             sub.managerPhone,
           prizePool:
             sub.prizePool,
-          status:
-            "pending_review",
-          hodFeedback: "",
+          ...(directEdit
+            ? {}
+            : { status: "pending_review", hodFeedback: "" }),
         }
       );
     }
@@ -428,12 +433,12 @@ console.log(req.body);
   }
 
   await event.save();
-  console.log(
-    "EVENT RESUBMITTED:",
-    event.name,
-    event.status
-  );
-  res.json({ event });
+
+  // change log for every edit; registrants are told when an approved event changes
+  const tracked = await trackEventChange({ eventId: event._id, before, user: req.user, notify: directEdit });
+  // a raised capacity lets waitlisted students in
+  for (const s of before.subevents) await promoteFromWaitlist(s._id);
+  res.json({ event, changes: tracked.changes.length, notified: tracked.notified });
 });
 
 // export const listMyEvents = asyncHandler(async (req, res) => {
@@ -442,11 +447,22 @@ console.log(req.body);
 // });
 export const listMyEvents =
   asyncHandler(async (req, res) => {
+    // Head coordinators can load every department event into the same
+    // management screen with ?scope=all
+    const all =
+      req.query.scope === "all" &&
+      ["head_coordinator", "hod"].includes(req.user.role);
     const events =
-      await Event.find({
-        createdBy:
-          req.user._id,
-      })
+      await Event.find(
+        all
+          ? { deletedAt: null }
+          : {
+              $or: [{ createdBy: req.user._id }, { coCoordinators: req.user._id }],
+              deletedAt: null,
+            }
+      )
+        .populate("createdBy", "name email registerNumber role")
+        .populate("coCoordinators", "name email registerNumber role")
         .sort({
           createdAt: -1,
         })
@@ -500,10 +516,11 @@ export const createSubevent = asyncHandler(async (req, res) => {
     res.status(404);
     throw new Error("Main event not found");
   }
-  if (String(event.createdBy) !== String(req.user._id)) {
+  if (!canManageEvent(req.user, event)) {
     res.status(403);
     throw new Error("You can only add subevents to your own event");
   }
+  assertNotDeleted(res, event);
 
   const {
     type,
@@ -534,15 +551,13 @@ export const createSubevent = asyncHandler(async (req, res) => {
 
   // Venue conflict logic (simple overlap check).
   if (venue) {
-    const existing = await Subevent.find({ venue, status: { $ne: "rejected" } }).select("startAt endAt");
+    const existing = await Subevent.find({ venue, status: { $ne: "rejected" }, deletedAt: null }).select("startAt endAt");
     const conflict = existing.some((s) => isOverlapping(start, end, s.startAt, s.endAt));
     if (conflict) {
       res.status(409);
       throw new Error("Venue conflict: selected venue/time already booked");
     }
   }
-  console.log("REQ FILE:", req.file);
-console.log("REQ BODY:", req.body);
 
 let posterUrl = "";
 
@@ -558,7 +573,6 @@ if (req.file?.path) {
     `/uploads/${req.file.filename}`;
 }
 
-console.log("SUBEVENT POSTER:", posterUrl);
 
   const subevent = await Subevent.create({
     event: eventId,
@@ -597,17 +611,17 @@ export const updateSubevent =
       );
     }
 
-    // only creator can edit
-    if (
-      subevent.createdBy.toString() !==
-      req.user._id.toString()
-    ) {
+    // creator, the event's creator, HOD or a head coordinator
+    const parentEvent = await Event.findById(subevent.event);
+    assertNotDeleted(res, parentEvent);
+    if (!canManageSubevent(req.user, subevent, parentEvent)) {
       res.status(403);
       throw new Error(
         "Not authorized"
       );
     }
 
+    const subBefore = await snapshot(parentEvent._id);
     subevent.name =
       req.body.name ??
       subevent.name;
@@ -675,6 +689,14 @@ export const updateSubevent =
       "";
 
     await subevent.save();
+    await trackEventChange({
+      eventId: parentEvent._id,
+      before: subBefore,
+      user: req.user,
+      // registrants are told when an approved sub-event changes
+      notify: subBefore.subevents.find((x) => String(x._id) === String(subevent._id))?.status === "approved",
+    });
+    await promoteFromWaitlist(subevent._id);
 
     res.json({
       message:
@@ -730,6 +752,7 @@ export const listPendingApprovals =
 
     // pending event proposals
     const events = await Event.find({
+      deletedAt: null,
       status: {
         $in: [
           "pending_review",
@@ -782,6 +805,7 @@ export const listPendingApprovals =
     }
     const cancellationRequests = await Event.find({
       status: "cancel_requested",
+      deletedAt: null,
     })
     .populate("createdBy", "name email phone")
     .sort({ createdAt: -1 });
@@ -790,6 +814,7 @@ export const listPendingApprovals =
     const pendingSubevents =
     await Subevent.find({
       status: "pending_review",
+      deletedAt: null,
       $or: [
         { isInitialProposal: false },
         { isInitialProposal: { $exists: false } }
@@ -1274,11 +1299,9 @@ export const requestCancellation =
       );
     }
 
-    // only creator coordinator
-    if (
-      String(event.createdBy) !==
-      String(req.user._id)
-    ) {
+    // event creator or a head coordinator
+    assertNotDeleted(res, event);
+    if (!canManageEvent(req.user, event, { allowHod: false })) {
       res.status(403);
       throw new Error(
         "Unauthorized"
@@ -1303,11 +1326,6 @@ export const requestCancellation =
       reason;
 
     await event.save();
-    console.log("================================");
-console.log("Saved event status:", event.status);
-console.log("Event ID:", event._id);
-console.log("================================");
-    console.log("Saved event status:", event.status);
     res.json({
       message:
         "Cancellation request sent to HOD",
@@ -1677,11 +1695,9 @@ console.log("================================");
       );
     }
 
-    // only creator coordinator
-    if (
-      String(event.createdBy) !==
-      String(req.user._id)
-    ) {
+    // event creator or a head coordinator
+    assertNotDeleted(res, event);
+    if (!canManageEvent(req.user, event, { allowHod: false })) {
       res.status(403);
       throw new Error(
         "Unauthorized"
@@ -1762,6 +1778,7 @@ console.log("================================");
         "No reschedule request found"
       );
     }
+    const rescheduleBefore = await snapshot(event._id);
 
     // update actual event
     event.date =
@@ -1802,6 +1819,7 @@ console.log("================================");
       new Date();
 
     await event.save();
+    await trackEventChange({ eventId: event._id, before: rescheduleBefore, user: req.user, action: "rescheduled", notify: true });
 
     res.json({
       message:
@@ -2109,15 +2127,10 @@ export const toggleRegistrationStatus =
         );
       }
 
-      // only coordinator who created it
-      if (
-        String(
-          subevent.createdBy
-        ) !==
-        String(
-          req.user._id
-        )
-      ) {
+      // sub-event creator, the event's creator or a head coordinator
+      const parentEvent = await Event.findById(subevent.event);
+      assertNotDeleted(res, parentEvent);
+      if (!canManageSubevent(req.user, subevent, parentEvent, { allowHod: false })) {
         res.status(403);
         throw new Error(
           "Unauthorized"
@@ -2154,15 +2167,8 @@ export const openAttendance =
         );
       }
 
-      // only event creator coordinator
-      if (
-        String(
-          event.createdBy
-        ) !==
-        String(
-          req.user._id
-        )
-      ) {
+      // event creator or a head coordinator
+      if (!canManageEvent(req.user, event, { allowHod: false })) {
         res.status(403);
         throw new Error(
           "Unauthorized"
@@ -2231,15 +2237,8 @@ export const closeAttendance =
         );
       }
 
-      // only event creator coordinator
-      if (
-        String(
-          event.createdBy
-        ) !==
-        String(
-          req.user._id
-        )
-      ) {
+      // event creator or a head coordinator
+      if (!canManageEvent(req.user, event, { allowHod: false })) {
         res.status(403);
         throw new Error(
           "Unauthorized"
@@ -2271,38 +2270,143 @@ export const closeAttendance =
       });
     }
   );
-// Admin: delete event
-export const deleteEvent =
-  asyncHandler(
-    async (req, res) => {
-      const event =
-        await Event.findById(
-          req.params.id
-        );
-
-      if (!event) {
-        res.status(404);
-        throw new Error(
-          "Event not found"
-        );
-      }
-
-      // delete subevents too
-      await Subevent.deleteMany(
-        {
-          event:
-            event._id,
-        }
-      );
-
-      await event.deleteOne();
-
-      res.json({
-        message:
-          "Event deleted successfully",
-      });
-    }
+// Soft delete (admin, HOD, head coordinator). Sub-events are hidden with
+// the event; registrations, payments, attendance and certificates are kept.
+export const deleteEvent = asyncHandler(async (req, res) => {
+  if (!isValidId(req.params.id)) {
+    res.status(404);
+    throw new Error("Event not found");
+  }
+  const reason = typeof req.body?.reason === "string" ? req.body.reason.trim().slice(0, 500) : "";
+  const now = new Date();
+  const event = await Event.findOneAndUpdate(
+    { _id: req.params.id, deletedAt: null },
+    { $set: { deletedAt: now, deletedBy: req.user._id, deleteReason: reason } },
+    { returnDocument: "after" }
   );
+  if (!event) {
+    const exists = await Event.exists({ _id: req.params.id });
+    res.status(exists ? 409 : 404);
+    throw new Error(exists ? "Event is already deleted" : "Event not found");
+  }
+  // close registration so nothing new comes in while it is deleted
+  await Subevent.updateMany(
+    { event: event._id, deletedAt: null },
+    { $set: { deletedAt: now } }
+  );
+  await recordChange(event._id, {
+    user: req.user,
+    action: "deleted",
+    changes: reason ? [{ scope: "event", field: "Reason", from: "", to: reason }] : [],
+  });
+  res.json({ message: "Event deleted (archived). Registrations and records are kept.", event });
+});
+
+// Restores a soft-deleted event and the sub-events deleted with it.
+export const restoreEvent = asyncHandler(async (req, res) => {
+  if (!isValidId(req.params.id)) {
+    res.status(404);
+    throw new Error("Event not found");
+  }
+  const existing = await Event.findById(req.params.id).select("deletedAt");
+  if (!existing) {
+    res.status(404);
+    throw new Error("Event not found");
+  }
+  if (!existing.deletedAt) {
+    res.status(409);
+    throw new Error("Event is not deleted");
+  }
+  await Subevent.updateMany(
+    { event: existing._id, deletedAt: existing.deletedAt },
+    { $set: { deletedAt: null } }
+  );
+  const event = await Event.findByIdAndUpdate(
+    existing._id,
+    { $set: { deletedAt: null, deletedBy: null, deleteReason: "" } },
+    { returnDocument: "after" }
+  );
+  await recordChange(event._id, { user: req.user, action: "restored" });
+  res.json({ message: "Event restored", event });
+});
+
+const TEAM_ROLES = ["coordinator", "head_coordinator", "faculty"];
+const TEAM_LIMIT = 10;
+
+/**
+ * Head coordinator / HOD: sets an event's co-coordinators. They manage the
+ * event like its creator. Newly added people are emailed; the change is logged.
+ */
+export const setEventCoordinators = asyncHandler(async (req, res) => {
+  if (!isValidId(req.params.id)) {
+    res.status(404);
+    throw new Error("Event not found");
+  }
+  const raw = req.body?.coordinatorIds;
+  if (!Array.isArray(raw) || raw.some((id) => !isValidId(id))) {
+    res.status(400);
+    throw new Error("coordinatorIds must be a list of user ids");
+  }
+  const ids = [...new Set(raw.map(String))];
+  if (ids.length > TEAM_LIMIT) {
+    res.status(400);
+    throw new Error(`An event can have at most ${TEAM_LIMIT} co-coordinators`);
+  }
+
+  const event = await Event.findById(req.params.id);
+  if (!event) {
+    res.status(404);
+    throw new Error("Event not found");
+  }
+  assertNotDeleted(res, event);
+  if (ids.includes(String(event.createdBy))) {
+    res.status(400);
+    throw new Error("The event's creator already manages it");
+  }
+
+  const users = await User.find({ _id: { $in: ids } }).select("name email role").lean();
+  const invalid = ids.filter((id) => !users.some((u) => String(u._id) === id && TEAM_ROLES.includes(u.role)));
+  if (invalid.length) {
+    res.status(400);
+    throw new Error("Only coordinators, head coordinators and faculty can be co-coordinators");
+  }
+
+  const previous = new Set(event.coCoordinators.map(String));
+  const added = users.filter((u) => !previous.has(String(u._id)));
+  const removed = [...previous].filter((id) => !ids.includes(id));
+
+  event.coCoordinators = ids;
+  await event.save();
+
+  if (added.length || removed.length) {
+    const removedUsers = await User.find({ _id: { $in: removed } }).select("name").lean();
+    await recordChange(event._id, {
+      user: req.user,
+      action: "coordinators",
+      changes: [
+        ...added.map((u) => ({ scope: "event", field: "Co-coordinator added", from: "", to: u.name })),
+        ...removedUsers.map((u) => ({ scope: "event", field: "Co-coordinator removed", from: u.name, to: "" })),
+      ],
+    });
+  }
+  for (const u of added) {
+    if (!u.email) continue;
+    notify({
+      to: u.email,
+      subject: `You are a co-coordinator of ${event.name} - CSE Events`,
+      html: coCoordinatorAssignedTemplate({
+        name: u.name,
+        eventName: event.name,
+        assignedBy: req.user.name,
+        dashboardUrl: clientUrl("/dashboard/coordinator/my-events"),
+      }),
+    });
+  }
+
+  const populated = await Event.findById(event._id).populate("coCoordinators", "name email registerNumber role").lean();
+  res.json({ message: "Event team updated", coCoordinators: populated.coCoordinators });
+});
+
   export const exportParticipants =
   async (req, res) => {
     try {

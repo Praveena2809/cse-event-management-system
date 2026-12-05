@@ -16,8 +16,8 @@ const router = express.Router();
 router.get("/options", protect, applicationOptions);
 
 // Participant (coordinators may read their approved application too)
-router.get("/my-application", protect, requireRole("participant", "coordinator"), myCoordinatorApplication);
-router.get("/me", protect, requireRole("participant", "coordinator"), myCoordinatorApplication); // legacy
+router.get("/my-application", protect, requireRole("participant", "coordinator", "head_coordinator"), myCoordinatorApplication);
+router.get("/me", protect, requireRole("participant", "coordinator", "head_coordinator"), myCoordinatorApplication); // legacy
 router.post("/", protect, requireRole("participant"), submitCoordinatorApplication);
 
 // HOD (role is enforced here, on the server)

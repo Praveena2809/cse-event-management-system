@@ -16,29 +16,11 @@ export default function CoordinatorFeedbacks() {
     });
 
   useEffect(() => {
-    load();
-  }, []);
-
-  const load =
-    async () => {
-      try {
-        const res =
-          await api.get(
-            `/registrations/feedbacks/${id}`
-          );
-
-        console.log(
-          "FEEDBACK RESPONSE:",
-          res.data
-        );
-
-        setData(res.data);
-      } catch (err) {
-        console.error(err);
-      } finally {
-        setLoading(false);
-      }
-    };
+    api
+      .get(`/registrations/feedbacks/${id}`)
+      .then((res) => setData(res.data), (err) => console.error(err))
+      .finally(() => setLoading(false));
+  }, [id]);
 
   if (loading) {
     return (

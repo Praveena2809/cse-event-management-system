@@ -7,14 +7,11 @@ export default function CoordinatorAttendance() {
   const [events, setEvents] = useState([]);
   const navigate = useNavigate();
 
-  const load = async () => {
-    try {
-      const { data } = await api.get("/events/me/list");
-      setEvents(data.events || []);
-    } catch (err) {
-      toast.error("Failed to load events");
-    }
-  };
+  const load = () =>
+    api.get("/events/me/list").then(
+      ({ data }) => setEvents(data.events || []),
+      () => toast.error("Failed to load events")
+    );
 
   useEffect(() => {
     load();

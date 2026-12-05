@@ -10,12 +10,44 @@ import {
   updateMe,
   verifyEmail,
 } from "../controllers/authController.js";
-import { protect } from "../middleware/authMiddleware.js";
+import { protect, rateLimit } from "../middleware/authMiddleware.js";
 
 const router = express.Router();
 
+const MIN = 60 * 1000;
+const account = (req) => `${req.ip}|${String(req.body?.email || "").trim().toLowerCase()}`;
+
+// Login: 10 failed attempts per account (from one address) per 15 minutes;
+// successful logins are never counted. Plus a generous per-address cap for
+// shared campus networks.
+const loginPerAccount = rateLimit({
+  windowMs: 15 * MIN,
+  max: 10,
+  key: account,
+  countIf: (status) => status === 401 || status === 403,
+  message: "Too many failed login attempts. Please wait 15 minutes or reset your password.",
+});
+const loginPerAddress = rateLimit({
+  windowMs: 15 * MIN,
+  max: 300,
+  message: "Too many login attempts from this network. Please try again later.",
+});
+const registerLimit = rateLimit({
+  windowMs: 60 * MIN,
+  max: 60,
+  message: "Too many sign-ups from this network. Please try again later.",
+});
+const resetPerAccount = rateLimit({
+  windowMs: 60 * MIN,
+  max: 5,
+  key: account,
+  message: "Too many password reset requests. Please check your email or try again in an hour.",
+});
+const resetPerAddress = rateLimit({ windowMs: 60 * MIN, max: 60 });
+
 router.post(
   "/register",
+  registerLimit,
   [
     body("name").notEmpty().withMessage("Name is required"),
     body("email").isEmail().withMessage("Valid email is required"),
@@ -24,14 +56,14 @@ router.post(
   registerParticipant
 );
 
-router.post("/login", login);
+router.post("/login", loginPerAddress, loginPerAccount, login);
 router.get("/me", protect, me);
 router.put("/me", protect, updateMe);
 
 router.get("/verify-email", verifyEmail); // token in query
 router.post("/resend-verification", protect, resendVerification);
 
-router.post("/forgot-password", forgotPassword);
-router.post("/reset-password", resetPassword);
+router.post("/forgot-password", resetPerAddress, resetPerAccount, forgotPassword);
+router.post("/reset-password", resetPerAddress, resetPassword);
 
 export default router;

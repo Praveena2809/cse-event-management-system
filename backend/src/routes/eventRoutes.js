@@ -183,6 +183,8 @@ resubmitEventProposal,
   approveCancellation,
   requestReschedule,
   approveReschedule,
+  restoreEvent,
+  setEventCoordinators,
 } from "../controllers/eventController.js";
 
 import {
@@ -516,13 +518,25 @@ router.post(
 // ADMIN
 //
 
+// Soft delete / restore: admin, HOD and head coordinators
 router.delete(
   "/:id",
   protect,
-  requireRole(
-    "admin"
-  ),
+  requireRole("admin", "hod", "head_coordinator"),
   deleteEvent
+);
+// Event team (co-coordinators): head coordinators and the HOD
+router.put(
+  "/:id/coordinators",
+  protect,
+  requireRole("hod", "head_coordinator"),
+  setEventCoordinators
+);
+router.patch(
+  "/:id/restore",
+  protect,
+  requireRole("admin", "hod", "head_coordinator"),
+  restoreEvent
 );
 
 export default router;

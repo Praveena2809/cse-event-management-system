@@ -7,27 +7,21 @@ export const AuthProvider = ({ children }) => {
   const [user, setUser] = useState(null);
   const [loading, setLoading] = useState(true);
 
-  const loadMe = async () => {
+  const loadMe = () => {
     const token = localStorage.getItem("token");
-    if (!token) {
-      setUser(null);
-      setLoading(false);
-      return;
-    }
-    try {
-      const { data } = await api.get("/auth/me");
-      setUser(data.user);
-    } catch (e) {
-      localStorage.removeItem("token");
-      setUser(null);
-    } finally {
-      setLoading(false);
-    }
+    const request = token ? api.get("/auth/me") : Promise.reject(new Error("no token"));
+    return request
+      .then(({ data }) => setUser(data.user))
+      .catch(() => {
+        if (token) localStorage.removeItem("token");
+        setUser(null);
+      })
+      .finally(() => setLoading(false));
   };
 
   useEffect(() => {
     loadMe();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+     
   }, []);
 
   // const login = async (email, password) => {
@@ -75,7 +69,8 @@ export const AuthProvider = ({ children }) => {
     if (expectedRole === "student") {
       if (
         data.user.role !== "participant" &&
-        data.user.role !== "coordinator"
+        data.user.role !== "coordinator" &&
+        data.user.role !== "head_coordinator"
       ) {
         return Promise.reject({
           response: {
@@ -89,7 +84,9 @@ export const AuthProvider = ({ children }) => {
     }
     else if (
       expectedRole &&
-      data.user.role !== expectedRole
+      data.user.role !== expectedRole &&
+      // head coordinators are coordinators too
+      !(expectedRole === "coordinator" && data.user.role === "head_coordinator")
     ) {
       return Promise.reject({
         response: {
@@ -155,5 +152,7 @@ export const AuthProvider = ({ children }) => {
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 };
 
+// the hook lives next to its provider on purpose
+// eslint-disable-next-line react-refresh/only-export-components
 export const useAuth = () => useContext(AuthContext);
 

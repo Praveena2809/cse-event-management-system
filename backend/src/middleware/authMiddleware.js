@@ -42,29 +42,47 @@ export const requireRole = (...roles) => {
 
 // Roles that have coordinator privileges. Faculty members are coordinators
 // by default (no coordinator application needed).
-export const COORDINATOR_ROLES = ["coordinator", "faculty"];
+// Head coordinators keep every coordinator privilege.
+export const COORDINATOR_ROLES = ["coordinator", "head_coordinator", "faculty"];
+
+// Student accounts (year of study, participant dashboard, registrations).
+export const STUDENT_ROLES = ["participant", "coordinator", "head_coordinator"];
 
 /**
- * Very small in-memory rate limiter for public (unauthenticated) endpoints
- * such as guest registration. Per process, per IP.
+ * Small in-memory rate limiter (per process), no dependency.
+ *
+ *   windowMs, max   at most `max` counted requests per key per window
+ *   key(req)        what to count by (default: client IP). Use IP + account
+ *                   for logins so a shared campus IP never locks everyone out
+ *   countIf(status) only count responses whose status matches (e.g. failed
+ *                   logins); the limit is still checked before the handler runs
  */
-export const rateLimit = ({ windowMs, max, message = "Too many requests, please try again later" }) => {
+export const rateLimit = ({
+  windowMs,
+  max,
+  message = "Too many requests, please try again later",
+  key = (req) => req.ip || "unknown",
+  countIf = null,
+}) => {
   const hits = new Map();
+  const bump = (k, now) => {
+    const entry = hits.get(k);
+    if (!entry || entry.resetAt <= now) hits.set(k, { count: 1, resetAt: now + windowMs });
+    else entry.count += 1;
+  };
   return (req, res, next) => {
     const now = Date.now();
-    const key = req.ip || "unknown";
-    const entry = hits.get(key);
-    if (!entry || entry.resetAt <= now) {
-      hits.set(key, { count: 1, resetAt: now + windowMs });
-    } else {
-      entry.count += 1;
-      if (entry.count > max) {
-        res.status(429);
-        return next(new Error(message));
-      }
+    const k = key(req);
+    const entry = hits.get(k);
+    if (entry && entry.resetAt > now && entry.count >= max) {
+      res.set("Retry-After", String(Math.ceil((entry.resetAt - now) / 1000)));
+      res.status(429);
+      return next(new Error(message));
     }
+    if (countIf) res.on("finish", () => countIf(res.statusCode) && bump(k, Date.now()));
+    else bump(k, now);
     if (hits.size > 10000) {
-      for (const [k, v] of hits) if (v.resetAt <= now) hits.delete(k);
+      for (const [hk, v] of hits) if (v.resetAt <= now) hits.delete(hk);
     }
     next();
   };

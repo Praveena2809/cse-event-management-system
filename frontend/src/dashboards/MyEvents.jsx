@@ -3,19 +3,19 @@ import toast from "react-hot-toast";
 import { api } from "../services/api";
 import { useNavigate } from "react-router-dom";
 import SubeventManagement from "../components/SubeventManagement";
+import { useAuth } from "../context/AuthContext";
 
-export default function MyEvents() {
+// scope="all": head coordinators manage every department event here
+export default function MyEvents({ scope }) {
+  const allEvents = scope === "all";
+  const { user } = useAuth();
+  const myId = String(user?._id || user?.id || "");
+  const editBase = allEvents ? "/dashboard/head-coordinator" : "/dashboard/coordinator";
   const [events, setEvents] = useState([]);
-  const [editingEvent, setEditingEvent] =
-  useState(null);
-  const [editPoster, setEditPoster] = useState(null);
+  const [, setEditPoster] = useState(null);
   const [
     editingSubevent,
     setEditingSubevent,
-  ] = useState(null);
-  const [
-    editAvailability,
-    setEditAvailability,
   ] = useState(null);
   const navigate =
   useNavigate();
@@ -48,11 +48,13 @@ export default function MyEvents() {
   const [registrationsMap, setRegistrationsMap] = useState({});
   const [winnerSelections, setWinnerSelections] = useState({});
   const [runnerSelections, setRunnerSelections] = useState({});
-  const load = async () => {
-    const [{ data: e }, { data: v }] = await Promise.all([api.get("/events/me/list"), api.get("/venues")]);
-    setEvents(e.events || []);
-    setVenues(v.venues || []);
-  };
+  const load = () =>
+    Promise.all([api.get("/events/me/list", { params: allEvents ? { scope: "all" } : {} }), api.get("/venues")]).then(
+      ([{ data: e }, { data: v }]) => {
+        setEvents(e.events || []);
+        setVenues(v.venues || []);
+      }
+    );
   // const openEditSubevent =
   // (subevent) => {
   //   setEditingSubevent({
@@ -202,9 +204,10 @@ const closeAttendance =
       );
     }
   };
+  // each route mounts its own instance, so the scope never changes here
   useEffect(() => {
     load();
-  }, []);
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   const checkAvailability = async () => {
     if (!subForm.venue || !subForm.startAt || !subForm.endAt) {
@@ -466,33 +469,16 @@ certificateSettings: {
       );
     }
   };
-  const resubmitEvent = async () => {
-    try {
-      await api.put(
-        `/events/${editingEvent._id}`,
-        editingEvent
-      );
-  
-      toast.success(
-        "Event resubmitted to HOD"
-      );
-  
-      setEditingEvent(null);
-  
-      await load();
-    } catch (err) {
-      toast.error(
-        err?.response?.data?.message ||
-        "Failed"
-      );
-    }
-  };
   return (
     <div className="space-y-4">
       <div className="flex items-end justify-between">
         <div>
-          <h3 className="page-title">My Events</h3>
-          <p className="text-sm text-muted">Pending / approved / rejected events.</p>
+          <h3 className="page-title">{allEvents ? "Event operations" : "My Events"}</h3>
+          <p className="text-sm text-muted">
+            {allEvents
+              ? "Every department event: sub-events, registrations, attendance, winners and requests."
+              : "Pending / approved / rejected events."}
+          </p>
         </div>
         <button
           onClick={load}
@@ -539,6 +525,18 @@ certificateSettings: {
   <p className="font-semibold text-fg">
     {e.name}
   </p>
+  {allEvents && e.createdBy?.name && (
+    <p className="meta mt-0.5">Organised by {e.createdBy.name}</p>
+  )}
+  {!allEvents && myId && String(e.createdBy?._id || e.createdBy) !== myId && (
+    <p className="mt-1">
+      <span className="badge badge-accent">Co-coordinator</span>
+      <span className="meta ml-2">organised by {e.createdBy?.name || "another coordinator"}</span>
+    </p>
+  )}
+  {e.coCoordinators?.length > 0 && (
+    <p className="meta mt-0.5">Team: {e.coCoordinators.map((c) => c.name).join(", ")}</p>
+  )}
 
   <p className="text-sm text-muted">
     {e.description}
@@ -592,7 +590,7 @@ certificateSettings: {
 <button
   onClick={() =>
     navigate(
-      `/dashboard/coordinator/edit-event/${e._id}`
+      `${editBase}/edit-event/${e._id}`
     )
   }
   className="btn btn-warn"
@@ -1138,7 +1136,7 @@ certificateSettings: {
           toast.success(
             "Sheet exported"
           );
-        } catch (err) {
+        } catch {
           toast.error(
             "Export failed"
           );
@@ -1585,7 +1583,7 @@ Minimum Attendance Percentage
         toast.success(
           "Sheet exported"
         );
-      } catch (err) {
+      } catch {
         toast.error(
           "Export failed"
         );

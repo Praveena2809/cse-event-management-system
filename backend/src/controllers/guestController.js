@@ -9,6 +9,7 @@ import { sendEmail } from "../utils/email.js";
 import { evaluateCertificateEligibility } from "../utils/certificateEligibility.js";
 import { getOrIssueCertificate, sendCertificatePdf } from "../utils/certificateService.js";
 import { ACTIVE_REGISTRATION_STATUSES, isValidId, loadManagedSubevent } from "../utils/eventAccess.js";
+import { SEAT_STATUSES } from "../utils/waitlist.js";
 import { getGuestRetentionDays } from "../utils/guestRetention.js";
 import { findGuestAnnouncements } from "./announcementController.js";
 import { guestAccessLinkTemplate, guestRegistrationTemplate } from "../templates/emailTemplates.js";
@@ -51,10 +52,12 @@ const loadGuestSubevent = async (res, subeventId) => {
     throw new Error("Guest registration is not available for this event");
   }
   const subevent = await Subevent.findById(subeventId)
-    .populate("event", "name date status")
+    .populate("event", "name date status deletedAt")
     .populate("venue", "name location");
   if (
     !subevent ||
+    subevent.deletedAt ||
+    subevent.event?.deletedAt ||
     subevent.status !== "approved" ||
     subevent.event?.status !== "approved" ||
     !subevent.guestRegistration?.enabled
@@ -91,7 +94,7 @@ export const getGuestRegistrationInfo = asyncHandler(async (req, res) => {
   const subevent = await loadGuestSubevent(res, req.params.id);
   const count = await Registration.countDocuments({
     subevent: subevent._id,
-    status: { $ne: "cancelled" },
+    status: { $in: SEAT_STATUSES },
   });
 
   res.json({
@@ -170,7 +173,7 @@ export const registerGuest = asyncHandler(async (req, res) => {
   }
 
   if (subevent.maxParticipants) {
-    const count = await Registration.countDocuments({ subevent: subevent._id, status: { $ne: "cancelled" } });
+    const count = await Registration.countDocuments({ subevent: subevent._id, status: { $in: SEAT_STATUSES } });
     if (count >= subevent.maxParticipants) {
       res.status(400);
       throw new Error("Registrations closed: maximum participants reached");

@@ -10,24 +10,15 @@ export default function QRAttendance() {
   const [last, setLast] = useState(null);
   const location = useLocation();
 
-const {
-  subeventId,
-  sessionNumber,
-} = location.state || {};
+const { sessionNumber } = location.state || {};
 
-console.log(
-  "Subevent:",
-  subeventId,
-  "Session:",
-  sessionNumber
-);
 
   useEffect(() => {
     return () => {
       try {
         scannerRef.current?.stop?.();
-      } catch (e) {
-        // ignore
+      } catch {
+        // scanner already stopped
       }
     };
   }, []);
@@ -63,7 +54,7 @@ console.log(
         }
       );
       setRunning(true);
-    } catch (err) {
+    } catch {
       toast.error("Camera permission / scanner error");
     }
   };
@@ -72,8 +63,8 @@ console.log(
     try {
       await scannerRef.current?.stop();
       await scannerRef.current?.clear();
-    } catch (e) {
-      // ignore
+    } catch {
+      // scanner already stopped
     }
     setRunning(false);
   };

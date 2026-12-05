@@ -35,7 +35,7 @@ export const getCoordinatorLeaderboard = async (req, res) => {
   try{
 
   const coordinators = await User.find({
-    role: "coordinator"
+    role: { $in: ["coordinator", "head_coordinator"] }
 });
 const leaderboard = [];
 for (const coordinator of coordinators) {

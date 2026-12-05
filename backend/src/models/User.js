@@ -466,9 +466,12 @@ import bcrypt from "bcryptjs";
 export const STUDENT_YEARS = ["1", "2", "3", "4"];
 export const PASSED_OUT = "passed_out";
 
+// head_coordinator: a coordinator appointed by the HOD (see
+// HeadCoordinatorAppointment). Only the HOD can set or remove it.
 export const roles = [
   "participant",
   "coordinator",
+  "head_coordinator",
   // Faculty members automatically have coordinator privileges
   // (no coordinator application needed).
   "faculty",
@@ -529,6 +532,17 @@ const userSchema = new mongoose.Schema(
 
     passedOutAt: {
       type: Date,
+    },
+    // secret for the personal calendar feed (/api/calendar/<token>.ics);
+    // unset until first used (unique only where set, see indexes below)
+    calendarToken: {
+      type: String,
+    },
+    // public portfolio page (/p/<slug>), off unless the student enables it
+    portfolio: {
+      enabled: { type: Boolean, default: false },
+      slug: { type: String },
+      headline: { type: String, trim: true, maxlength: 140, default: "" },
     },
 
     department: {
@@ -597,7 +611,37 @@ userSchema.methods.matchPassword =
     );
   };
 
+// unique only when set (partial, so missing/null values never collide)
+userSchema.index(
+  { calendarToken: 1 },
+  { unique: true, name: "calendar_token_unique", partialFilterExpression: { calendarToken: { $type: "string" } } }
+);
+userSchema.index(
+  { "portfolio.slug": 1 },
+  { unique: true, name: "portfolio_slug_unique", partialFilterExpression: { "portfolio.slug": { $type: "string" } } }
+);
+
 export const User = mongoose.model(
   "User",
   userSchema
 );
+
+/**
+ * Startup repair (idempotent): drops early sparse versions of the token
+ * indexes, which treated null as a value, and clears stored nulls.
+ */
+export const migrateUserIndexes = async () => {
+  const collection = User.collection;
+  let indexes = [];
+  try {
+    indexes = await collection.indexes();
+  } catch (err) {
+    if (err?.codeName !== "NamespaceNotFound") throw err;
+  }
+  for (const name of ["calendarToken_1", "portfolio.slug_1"]) {
+    if (indexes.some((i) => i.name === name)) await collection.dropIndex(name);
+  }
+  await collection.updateMany({ calendarToken: null }, { $unset: { calendarToken: "" } });
+  await collection.updateMany({ "portfolio.slug": null }, { $unset: { "portfolio.slug": "" } });
+  await User.createIndexes();
+};

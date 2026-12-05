@@ -5,20 +5,29 @@ import { Subevent } from "../models/Subevent.js";
 /**
  * Central authorization helpers for "who manages which event".
  *
- *  - The creator of a main event manages the event and all its subevents.
+ *  - The creator of a main event manages the event and all its subevents,
+ *    and so do its co-coordinators (assigned by a head coordinator / HOD).
  *  - The creator of a subevent manages that subevent.
- *  - HOD can manage everything; admin only where `allowAdmin` is set.
+ *  - HOD and head coordinators can manage everything; admin only where
+ *    `allowAdmin` is set.
  */
 
 const sameId = (a, b) => a != null && b != null && String(a?._id ?? a) === String(b?._id ?? b);
 
 export const isValidId = (id) => mongoose.isValidObjectId(id) && String(new mongoose.Types.ObjectId(id)) === String(id);
 
-export const canManageEvent = (user, event, { allowHod = true, allowAdmin = false } = {}) => {
+export const canManageEvent = (
+  user,
+  event,
+  { allowHod = true, allowAdmin = false, allowHeadCoordinator = true } = {}
+) => {
   if (!user) return false;
   if (allowHod && user.role === "hod") return true;
+  if (allowHeadCoordinator && user.role === "head_coordinator") return true;
   if (allowAdmin && user.role === "admin") return true;
-  return !!event && sameId(event.createdBy, user._id);
+  if (!event) return false;
+  if (sameId(event.createdBy, user._id)) return true;
+  return (event.coCoordinators || []).some((c) => sameId(c, user._id));
 };
 
 export const canManageSubevent = (user, subevent, event, opts = {}) => {
@@ -69,12 +78,14 @@ export const loadManagedEvent = async (req, res, eventId, opts = {}) => {
 
 /**
  * Everything a user manages:
- *  - eventIds:          events they created
+ *  - eventIds:          events they created or co-coordinate
  *  - subeventIds:       subevents they created + all subevents of eventIds
  *  - relatedEventIds:   eventIds + parent events of subevents they created
  */
 export const getManagedScope = async (userId) => {
-  const events = await Event.find({ createdBy: userId }).select("_id").lean();
+  const events = await Event.find({ $or: [{ createdBy: userId }, { coCoordinators: userId }] })
+    .select("_id")
+    .lean();
   const eventIds = events.map((e) => e._id);
 
   const subevents = await Subevent.find({
@@ -89,6 +100,17 @@ export const getManagedScope = async (userId) => {
   for (const s of subevents) related.set(String(s.event), s.event);
 
   return { eventIds, subeventIds, relatedEventIds: [...related.values()] };
+};
+
+/** Department-wide oversight: HOD and head coordinators. */
+export const isDepartmentOverseer = (user) => ["hod", "head_coordinator"].includes(user?.role);
+
+/** Rejects changes to a soft-deleted event. */
+export const assertNotDeleted = (res, event) => {
+  if (event?.deletedAt) {
+    res.status(410);
+    throw new Error("This event has been deleted. Restore it before making changes.");
+  }
 };
 
 // Registration statuses that count as an active registration.
