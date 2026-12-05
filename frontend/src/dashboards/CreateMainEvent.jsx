@@ -129,7 +129,6 @@ export default function CreateMainEvent() {
   const [form, setForm] = useState({
     name: "",
     description: "",
-    eventType: "workshop",
     date: "",
     budgetEstimate: "",
     numberOfSubevents: "",
@@ -373,7 +372,6 @@ certificateSettings: {
       setForm({
         name: "",
         description: "",
-        eventType: "workshop",
         date: "",
         budgetEstimate: "",
         numberOfSubevents: "",
@@ -432,27 +430,6 @@ certificateSettings: {
           />
         </div>
 
-        {/* Event Type */}
-        <div>
-          <label className="field-label">
-            Event Type
-          </label>
-
-          <select
-            name="eventType"
-            value={form.eventType}
-            onChange={onChange}
-            className="input mt-1 w-full"
-          >
-            <option value="workshop">
-              Workshop
-            </option>
-
-            <option value="competitive">
-              Competitive Event
-            </option>
-          </select>
-        </div>
 
         {/* Date */}
         <div>

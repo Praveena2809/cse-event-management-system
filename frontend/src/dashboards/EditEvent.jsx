@@ -10,7 +10,6 @@ import {
     const [form, setForm] = useState({
       name: "",
       description: "",
-      eventType: "workshop",
       date: "",
       budgetEstimate: "",
       numberOfSubevents: "",
@@ -68,8 +67,6 @@ console.log(data.subevents);
           setForm({
             name: data.event.name || "",
             description: data.event.description || "",
-            eventType:
-              data.event.eventType || "workshop",
             date: data.event.date
               ? data.event.date.split("T")[0]
               : "",
@@ -321,7 +318,6 @@ console.log(data.subevents);
         setForm({
           name: "",
           description: "",
-          eventType: "workshop",
           date: "",
           budgetEstimate: "",
           numberOfSubevents: "",
@@ -380,28 +376,7 @@ console.log(data.subevents);
             />
           </div>
   
-          {/* Event Type */}
-          <div>
-            <label className="field-label">
-              Event Type
-            </label>
-  
-            <select
-              name="eventType"
-              value={form.eventType}
-              onChange={onChange}
-              className="input mt-1 w-full"
-            >
-              <option value="workshop">
-                Workshop
-              </option>
-  
-              <option value="competitive">
-                Competitive Event
-              </option>
-            </select>
-          </div>
-  
+
           {/* Date */}
           <div>
             <label className="field-label">

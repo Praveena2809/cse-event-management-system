@@ -407,15 +407,6 @@ export default function PendingApprovals() {
     proposal.event.createdBy?.phone
   }
 </p>
-    <p>
-      <strong>
-        Event Type:
-      </strong>{" "}
-      {
-        proposal.event
-          .eventType
-      }
-    </p>
 
     <p>
       <strong>

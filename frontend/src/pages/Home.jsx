@@ -123,6 +123,14 @@ export default function Home() {
     return [...pool].sort((a, b) => (b.subevents?.length || 0) - (a.subevents?.length || 0))[0];
   }, [events]);
 
+  // the main event has no type of its own: describe it by its sub-event types
+  const flagshipFormat = (() => {
+    const types = new Set((flagship?.subevents || []).map((s) => s.type).filter(Boolean));
+    if (types.size === 0) return "Event";
+    if (types.size > 1) return "Mixed";
+    return types.has("competitive") ? "Competitive" : "Workshop";
+  })();
+
   const flagshipVenue =
     flagship?.venue || flagship?.subevents?.find((s) => s.venue?.name)?.venue?.name || "TBA";
 
@@ -438,7 +446,7 @@ export default function Home() {
               </Reveal>
               <Reveal delay={120} className="mt-14 grid grid-cols-1 border-t border-line sm:grid-cols-3">
                 {[
-                  ["Format", flagship.eventType || "Event"],
+                  ["Format", flagshipFormat],
                   ["Venue", flagshipVenue],
                   ["Sessions", pad2(flagship.subevents?.length || 0)],
                 ].map(([k, v], i) => (

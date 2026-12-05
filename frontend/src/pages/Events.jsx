@@ -1049,7 +1049,6 @@ export default function Events() {
                   <div className="flex flex-col p-6">
                     <div className="flex flex-wrap items-center gap-2">
                       <span className="meta text-accent-text">{pad2(idx + 1)}</span>
-                      {e.eventType && <span className="badge badge-accent">{e.eventType}</span>}
                       <span className="badge">{fmtDate(e.date)}</span>
                       {e.venue && <span className="badge">{e.venue}</span>}
                     </div>
