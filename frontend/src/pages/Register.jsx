@@ -1,87 +1,60 @@
-// import { useState } from "react";
-// import { Link, useNavigate } from "react-router-dom";
-// import toast from "react-hot-toast";
-// import { useAuth } from "../context/AuthContext";
+import { useState } from "react";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
+import toast from "react-hot-toast";
 import AuthShell from "../components/ui/AuthShell";
 import PasswordInput from "../components/ui/PasswordInput";
-import { useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
-import toast from "react-hot-toast";
 import { useAuth } from "../context/AuthContext";
+import { HOME_COLLEGE, PARTICIPANT_TYPES } from "../utils/participantTypes";
+
+const EMPTY = {
+  participantType: "",
+  name: "",
+  registerNumber: "",
+  year: "",
+  section: "",
+  department: "",
+  phone: "",
+  email: "",
+  password: "",
+  confirmPassword: "",
+  collegeName: "",
+};
 
 export default function Register() {
-  // const { register } = useAuth();
   const { signup } = useAuth();
   const navigate = useNavigate();
-
-  const [form, setForm] = useState({
-    name: "",
-    registerNumber: "",
-    year: "",
-    section: "",
-    department: "CSE",
-    phone: "",
-    email: "",
-    password: "",
-    confirmPassword: "",
-    collegeName: "",
-    role: "participant",
-  });
-
+  const [params] = useSearchParams();
+  const preset = PARTICIPANT_TYPES.some((t) => t.value === params.get("type")) ? params.get("type") : "";
+  const [form, setForm] = useState({ ...EMPTY, participantType: preset });
   const [loading, setLoading] = useState(false);
-  const [collegeOption, setCollegeOption] = useState("");
-  const [customCollege, setCustomCollege] = useState("");
 
-  const onChange = (e) => {
-    setForm((f) => ({
-      ...f,
-      [e.target.name]: e.target.value,
-    }));
-  };
+  const type = form.participantType;
+  const isCeg = type === "ceg_cse" || type === "ceg_other";
+  const isGuest = type === "other_college" || type === "external";
+  const isStudent = type && type !== "external";
+
+  const onChange = (e) => setForm((f) => ({ ...f, [e.target.name]: e.target.value }));
 
   const onSubmit = async (e) => {
     e.preventDefault();
-    if (form.password !== form.confirmPassword) {
-      toast.error("Passwords do not match");
-      return;
-    }
-
-    if (!collegeOption) {
-      toast.error("Please select a college option");
-      return;
-    }
-
-    const finalCollegeName = collegeOption === "College of Engineering, Guindy, Anna University"
-      ? "College of Engineering, Guindy, Anna University"
-      : customCollege.trim();
-
-    if (!finalCollegeName) {
-      toast.error("Please enter your college name");
-      return;
-    }
-
+    if (!type) return toast.error("Choose who you are first");
+    if (form.password !== form.confirmPassword) return toast.error("Passwords do not match");
     setLoading(true);
-
     try {
-      const payload = {
-        ...form,
-        collegeName: finalCollegeName,
-      };
-
-      await signup(payload);
-    
-      toast.success(
-        "Account created. Please verify your email before logging in."
-      );
-    
+      const payload = { ...form };
+      delete payload.confirmPassword;
+      await signup({
+        ...payload,
+        collegeName: isCeg ? HOME_COLLEGE : form.collegeName.trim(),
+        department: type === "ceg_cse" ? "CSE" : form.department.trim(),
+        year: isStudent ? form.year : "",
+        registerNumber: isCeg ? form.registerNumber : form.registerNumber || "",
+        role: "participant",
+      });
+      toast.success("Account created. Please verify your email before logging in.");
       navigate("/login/participant");
     } catch (err) {
-      console.error(err);
-
-      toast.error(
-        err?.response?.data?.message ||
-          "Sign up failed"
-      );
+      toast.error(err?.response?.data?.message || "Sign up failed");
     } finally {
       setLoading(false);
     }
@@ -103,8 +76,8 @@ export default function Register() {
       wide
       windowTitle="signup.exe"
       eyebrow="// New participant"
-      title="Student sign up"
-      subtitle="Create an account to register for events, track attendance and collect certificates."
+      title="Sign up"
+      subtitle="CEG students and guests from other colleges register for events, track attendance and collect certificates with one account."
       footer={
         <span>
           Already have an account?{" "}
@@ -115,106 +88,140 @@ export default function Register() {
       }
     >
       <form onSubmit={onSubmit} className="grid gap-5 md:grid-cols-2">
-        {field("name", "Full name", { placeholder: "Your full name", autoComplete: "name", required: true }, true)}
-        {field("registerNumber", "Register number", { placeholder: "e.g. CSE001" })}
-
-        <div>
-          <label htmlFor="reg-year" className="field-label">
-            Year
-          </label>
-          <select id="reg-year" name="year" value={form.year} onChange={onChange} className="input">
-            <option value="">Select year</option>
-            <option value="1">1st Year</option>
-            <option value="2">2nd Year</option>
-            <option value="3">3rd Year</option>
-            <option value="4">4th Year</option>
-          </select>
-        </div>
-
-        {field("section", "Section", { placeholder: "e.g. A", maxLength: 10, autoCapitalize: "characters" })}
-        {field("department", "Department")}
-        {field("phone", "Phone number", { placeholder: "10-digit mobile", autoComplete: "tel", inputMode: "tel", required: true })}
-        {field("email", "Email", { type: "email", placeholder: "you@college.edu", autoComplete: "email", required: true })}
-
-        <div className="md:col-span-2">
-          <label htmlFor="reg-college" className="field-label">
-            College
-          </label>
-          <select
-            id="reg-college"
-            name="collegeOption"
-            value={collegeOption}
-            onChange={(e) => setCollegeOption(e.target.value)}
-            className="input"
-            required
-          >
-            <option value="">Select college</option>
-            <option value="College of Engineering, Guindy, Anna University">
-              College of Engineering, Guindy, Anna University
-            </option>
-            <option value="Other">Other</option>
-          </select>
-        </div>
-
-        {collegeOption === "Other" && (
-          <div className="animate-fade-up md:col-span-2">
-            <label htmlFor="reg-custom-college" className="field-label">
-              College name
-            </label>
-            <input
-              id="reg-custom-college"
-              type="text"
-              name="customCollege"
-              value={customCollege}
-              onChange={(e) => setCustomCollege(e.target.value)}
-              placeholder="Enter your college name"
-              className="input"
-              required
-            />
+        <fieldset className="md:col-span-2">
+          <legend className="field-label mb-2">
+            I am a <span className="text-accent-text">*</span>
+          </legend>
+          <div className="grid gap-2 sm:grid-cols-2">
+            {PARTICIPANT_TYPES.map((t) => (
+              <label
+                key={t.value}
+                className={`cursor-pointer border p-3 text-sm transition-colors ${
+                  type === t.value ? "border-accent bg-accent-soft" : "border-line bg-surface-2 hover:border-line-strong"
+                }`}
+              >
+                <input
+                  type="radio"
+                  name="participantType"
+                  value={t.value}
+                  checked={type === t.value}
+                  onChange={onChange}
+                  className="mr-2"
+                  required
+                />
+                <span className="font-semibold text-fg">{t.label}</span>
+                <span className="mt-1 block text-xs text-muted">{t.help}</span>
+              </label>
+            ))}
           </div>
-        )}
-
-        <div>
-          <label htmlFor="reg-password" className="field-label">
-            Password
-          </label>
-          <PasswordInput
-            id="reg-password"
-            name="password"
-            value={form.password}
-            onChange={onChange}
-            placeholder="Minimum 6 characters"
-            autoComplete="new-password"
-            minLength={6}
-            required
-          />
-        </div>
-        <div>
-          <label htmlFor="reg-confirm" className="field-label">
-            Confirm password
-          </label>
-          <PasswordInput
-            id="reg-confirm"
-            name="confirmPassword"
-            value={form.confirmPassword}
-            onChange={onChange}
-            placeholder="Re-enter password"
-            autoComplete="new-password"
-            aria-invalid={mismatch ? "true" : undefined}
-            aria-describedby="reg-confirm-status"
-            required
-          />
-          {form.confirmPassword && (
-            <p id="reg-confirm-status" className={mismatch ? "field-error" : "mt-1.5 font-mono text-[11.5px] text-success"}>
-              {mismatch ? "✗ Passwords do not match" : "✓ Passwords match"}
+          {isGuest && (
+            <p className="mt-2 text-[13px] text-muted">
+              Guest participants can register for events open to other colleges. Guests don't appear on the leaderboard and can't apply to be
+              coordinators.
             </p>
           )}
-        </div>
+        </fieldset>
 
-        <button type="submit" disabled={loading} className="btn btn-primary btn-lg mt-2 md:col-span-2">
-          {loading ? "Creating account…" : "Create account"}
-          {!loading && <span className="btn-arrow">→</span>}
-        </button>
+        {type && (
+          <>
+            {field("name", "Full name", { placeholder: "Your full name", autoComplete: "name", required: true }, true)}
+            {field("email", "Email", { type: "email", placeholder: "you@example.com", autoComplete: "email", required: true })}
+            {field("phone", isGuest ? "Phone number" : "Phone number (optional)", {
+              placeholder: "10-digit mobile",
+              autoComplete: "tel",
+              inputMode: "tel",
+              required: isGuest,
+            })}
+
+            {isCeg ? (
+              <div className="md:col-span-2">
+                <p className="field-label">College</p>
+                <p className="input flex items-center text-fg-2">{HOME_COLLEGE}</p>
+              </div>
+            ) : (
+              field(
+                "collegeName",
+                type === "external" ? "Organisation (optional)" : "College name",
+                { placeholder: type === "external" ? "Company / institution" : "e.g. PSG College of Technology", required: type === "other_college", maxLength: 150 },
+                true
+              )
+            )}
+
+            {type === "ceg_cse" ? (
+              <div>
+                <p className="field-label">Department</p>
+                <p className="input flex items-center text-fg-2">Computer Science & Engineering</p>
+              </div>
+            ) : (
+              type !== "external" && field("department", "Department", { placeholder: "e.g. ECE, IT, Mechanical", required: true, maxLength: 80 })
+            )}
+
+            {isStudent && (
+              <div>
+                <label htmlFor="reg-year" className="field-label">
+                  Year of study
+                </label>
+                <select id="reg-year" name="year" value={form.year} onChange={onChange} className="input" required>
+                  <option value="">Select year</option>
+                  <option value="1">1st year</option>
+                  <option value="2">2nd year</option>
+                  <option value="3">3rd year</option>
+                  <option value="4">4th year</option>
+                </select>
+              </div>
+            )}
+
+            {isStudent &&
+              field("registerNumber", isCeg ? "Register number" : "Roll / register number (optional)", {
+                placeholder: "e.g. 2023503041",
+                required: isCeg,
+                maxLength: 30,
+              })}
+            {isCeg && field("section", "Section (optional)", { placeholder: "e.g. A", maxLength: 10, autoCapitalize: "characters" })}
+
+            <div>
+              <label htmlFor="reg-password" className="field-label">
+                Password
+              </label>
+              <PasswordInput
+                id="reg-password"
+                name="password"
+                value={form.password}
+                onChange={onChange}
+                placeholder="Minimum 6 characters"
+                autoComplete="new-password"
+                minLength={6}
+                required
+              />
+            </div>
+            <div>
+              <label htmlFor="reg-confirm" className="field-label">
+                Confirm password
+              </label>
+              <PasswordInput
+                id="reg-confirm"
+                name="confirmPassword"
+                value={form.confirmPassword}
+                onChange={onChange}
+                placeholder="Re-enter password"
+                autoComplete="new-password"
+                aria-invalid={mismatch ? "true" : undefined}
+                aria-describedby="reg-confirm-status"
+                required
+              />
+              {form.confirmPassword && (
+                <p id="reg-confirm-status" className={mismatch ? "field-error" : "mt-1.5 font-mono text-[11.5px] text-success"}>
+                  {mismatch ? "✗ Passwords do not match" : "✓ Passwords match"}
+                </p>
+              )}
+            </div>
+
+            <button type="submit" disabled={loading} className="btn btn-primary btn-lg mt-2 md:col-span-2">
+              {loading ? "Creating account…" : isGuest ? "Create guest account" : "Create account"}
+              {!loading && <span className="btn-arrow">→</span>}
+            </button>
+          </>
+        )}
       </form>
     </AuthShell>
   );

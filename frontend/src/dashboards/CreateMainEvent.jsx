@@ -124,6 +124,7 @@ import {
 } from "react";
 import toast from "react-hot-toast";
 import { api } from "../services/api";
+import { EVENT_AUDIENCES } from "../utils/participantTypes";
 
 export default function CreateMainEvent() {
   const [form, setForm] = useState({
@@ -133,6 +134,7 @@ export default function CreateMainEvent() {
     budgetEstimate: "",
     numberOfSubevents: "",
     miscNotesForHod: "",
+    audience: "open",
   
    
   });
@@ -375,6 +377,7 @@ certificateSettings: {
         budgetEstimate: "",
         numberOfSubevents: "",
         miscNotesForHod: "",
+        audience: "open",
       });
 
       setPoster(null);
@@ -428,6 +431,82 @@ certificateSettings: {
             required
           />
         </div>
+
+
+        {/* Who can register */}
+
+
+        <div className="md:col-span-2">
+
+
+          <p className="field-label">Who can register</p>
+
+
+          <div className="mt-1 grid gap-2 sm:grid-cols-3">
+
+
+            {EVENT_AUDIENCES.map((a) => (
+
+
+              <label
+
+
+                key={a.value}
+
+
+                className={`cursor-pointer border p-3 text-sm transition-colors ${
+
+
+                  form.audience === a.value ? "border-accent bg-accent-soft" : "border-line bg-surface-2 hover:border-line-strong"
+
+
+                }`}
+
+
+              >
+
+
+                <input
+
+
+                  type="radio"
+
+
+                  name="audience"
+
+
+                  value={a.value}
+
+
+                  checked={form.audience === a.value}
+
+
+                  onChange={onChange}
+
+
+                  className="mr-2"
+
+
+                />
+
+
+                <span className="font-semibold text-fg">{a.label}</span>
+
+
+                <span className="mt-1 block text-xs text-muted">{a.help}</span>
+
+
+              </label>
+
+
+            ))}
+
+
+          </div>
+
+
+        </div>
+
 
 
         {/* Date */}

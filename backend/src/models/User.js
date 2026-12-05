@@ -464,6 +464,20 @@ import mongoose from "mongoose";
 import bcrypt from "bcryptjs";
 
 export const STUDENT_YEARS = ["1", "2", "3", "4"];
+
+/**
+ * Who a student is, chosen at sign-up (only the HOD / admin can change it):
+ *   ceg_cse        CSE student of CEG (Anna University)
+ *   ceg_other      CEG student from another department
+ *   other_college  student of another college       } guest participants
+ *   external       not a student (external guest)   }
+ * Guests are normal participant accounts, kept apart by this field: they
+ * never appear on the leaderboard and cannot apply to be coordinators.
+ */
+export const PARTICIPANT_TYPES = ["ceg_cse", "ceg_other", "other_college", "external"];
+export const GUEST_TYPES = ["other_college", "external"];
+export const CEG_TYPES = ["ceg_cse", "ceg_other"];
+export const HOME_COLLEGE = "College of Engineering, Guindy, Anna University";
 export const PASSED_OUT = "passed_out";
 
 // head_coordinator: a coordinator appointed by the HOD (see
@@ -548,6 +562,12 @@ const userSchema = new mongoose.Schema(
     department: {
       type: String,
       default: "CSE",
+    },
+    participantType: {
+      type: String,
+      enum: PARTICIPANT_TYPES,
+      default: "ceg_cse",
+      index: true,
     },
 
     collegeName: {
@@ -644,4 +664,26 @@ export const migrateUserIndexes = async () => {
   await collection.updateMany({ calendarToken: null }, { $unset: { calendarToken: "" } });
   await collection.updateMany({ "portfolio.slug": null }, { $unset: { "portfolio.slug": "" } });
   await User.createIndexes();
+};
+/**
+ * Startup migration (idempotent): classifies accounts created before
+ * participantType existed. Staff and coordinators are CEG CSE; participants
+ * are classified from their college and department.
+ */
+export const migrateParticipantTypes = async () => {
+  const missing = { participantType: { $exists: false } };
+  const home = { $in: [null, "", HOME_COLLEGE, "College of Engineering Guindy, Anna University"] };
+  await User.collection.updateMany(
+    { ...missing, role: { $ne: "participant" } },
+    { $set: { participantType: "ceg_cse" } }
+  );
+  await User.collection.updateMany(
+    { ...missing, role: "participant", collegeName: home, department: { $in: [null, "", "CSE", "cse"] } },
+    { $set: { participantType: "ceg_cse" } }
+  );
+  await User.collection.updateMany(
+    { ...missing, role: "participant", collegeName: home },
+    { $set: { participantType: "ceg_other" } }
+  );
+  await User.collection.updateMany({ ...missing, role: "participant" }, { $set: { participantType: "other_college" } });
 };

@@ -1,6 +1,6 @@
 import crypto from "crypto";
 import { validationResult } from "express-validator";
-import { User, STUDENT_YEARS, PASSED_OUT } from "../models/User.js";
+import { User, STUDENT_YEARS, PASSED_OUT, PARTICIPANT_TYPES, GUEST_TYPES, CEG_TYPES, HOME_COLLEGE } from "../models/User.js";
 import { asyncHandler } from "../utils/asyncHandler.js";
 import { signToken } from "../utils/token.js";
 import { sendEmail } from "../utils/email.js";
@@ -22,6 +22,8 @@ const okUser = (user) => ({
   passedOutAt: user.passedOutAt,
   department: user.department,
   collegeName: user.collegeName,
+  participantType: user.participantType || "ceg_cse",
+  isGuest: GUEST_TYPES.includes(user.participantType),
   isEmailVerified: user.isEmailVerified,
 });
 
@@ -34,17 +36,34 @@ export const registerParticipant = asyncHandler(async (req, res) => {
     throw new Error(errors.array()[0].msg);
   }
 
-  const { name, email, password, registerNumber, year, department, phone, collegeName, section } = req.body;
-
-  if (year && !STUDENT_YEARS.includes(String(year))) {
+  const { name, email, password, registerNumber, year, phone, section } = req.body;
+  const participantType = req.body.participantType || "ceg_cse";
+  const trim = (v) => (typeof v === "string" ? v.trim() : "");
+  const fail = (msg) => {
     res.status(400);
-    throw new Error("Year must be between 1 and 4");
-  }
+    throw new Error(msg);
+  };
 
-  if (!collegeName || collegeName.trim() === "") {
-    res.status(400);
-    throw new Error("College name is required");
+  if (!PARTICIPANT_TYPES.includes(participantType)) fail("Choose who you are: CEG CSE, another CEG department, another college or external guest");
+  const isCeg = CEG_TYPES.includes(participantType);
+  const isStudent = participantType !== "external";
+
+  // CEG students: college is fixed; CSE students: department is fixed
+  const collegeName = isCeg ? HOME_COLLEGE : trim(req.body.collegeName);
+  const department = participantType === "ceg_cse" ? "CSE" : trim(req.body.department);
+
+  if (isStudent && !STUDENT_YEARS.includes(String(year || ""))) fail("Year of study must be between 1 and 4");
+  if (!isStudent && year) fail("External guests do not have a year of study");
+  if (isCeg && !trim(registerNumber)) fail("Register number is required for CEG students");
+  if (participantType === "ceg_other" && (!department || /^cse$/i.test(department))) {
+    fail("Enter your department (CSE students should choose “CEG — CSE”)");
   }
+  if (participantType === "other_college") {
+    if (!collegeName) fail("College name is required");
+    if (/guindy|\bceg\b/i.test(collegeName)) fail("CEG students should choose a CEG option");
+    if (!department) fail("Department is required");
+  }
+  if (!isCeg && !/^[+\d][\d\s-]{7,15}$/.test(trim(phone))) fail("A valid phone number is required for guest participants");
 
   const exists = await User.findOne({ email });
   if (exists) {
@@ -60,12 +79,13 @@ export const registerParticipant = asyncHandler(async (req, res) => {
     email,
     password,
     role: "participant",
-    registerNumber,
-    year,
+    participantType,
+    registerNumber: trim(registerNumber) || undefined,
+    year: isStudent ? String(year) : undefined,
     section: cleanSection(section),
-    department,
-    phone,
-    collegeName: collegeName.trim(),
+    department: department || undefined,
+    phone: trim(phone) || undefined,
+    collegeName: collegeName || undefined,
     emailVerificationToken,
     emailVerificationExpires,
   });
@@ -155,7 +175,13 @@ export const updateMe = asyncHandler(async (req, res) => {
     }
   }
 
-  const allowed = ["name", "phone", "year", "department", "collegeName"];
+  // participantType is set at sign-up and changed only by the HOD / admin.
+  // CEG students cannot change their college; CSE students not their department.
+  const type = user.participantType || "ceg_cse";
+  const allowed = ["name", "phone", "year"];
+  if (type !== "ceg_cse") allowed.push("department");
+  if (!CEG_TYPES.includes(type)) allowed.push("collegeName");
+  if (type === "external") allowed.splice(allowed.indexOf("year"), 1);
   for (const k of allowed) {
     if (req.body[k] !== undefined && !(k === "year" && user.year === PASSED_OUT)) user[k] = req.body[k];
   }

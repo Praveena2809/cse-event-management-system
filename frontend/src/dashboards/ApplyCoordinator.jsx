@@ -296,7 +296,7 @@ export default function ApplyCoordinator() {
       )}
 
       {!application && !canApply && (
-        <EmptyState title="Applications closed" description={reason || "You cannot apply right now."} />
+        <EmptyState title="Not eligible to apply" description={reason || "You cannot apply right now."} />
       )}
 
       {formOpen && options && (

@@ -6,6 +6,7 @@ import { Announcement } from "../models/Announcement.js";
 import { sendEmail } from "./email.js";
 import { ACTIVE_REGISTRATION_STATUSES } from "./eventAccess.js";
 import { eventChangedTemplate } from "../templates/emailTemplates.js";
+import { AUDIENCE_LABELS } from "./eligibility.js";
 
 /**
  * EVENT CHANGE LOG + REGISTRANT NOTIFICATIONS
@@ -32,6 +33,7 @@ const EVENT_FIELDS = [
   ["time", "Time", String, true],
   ["venue", "Venue", String, true],
   ["description", "Description", String, false],
+  ["audience", "Who can register", (v) => AUDIENCE_LABELS[v] || String(v), true],
 ];
 const SUB_FIELDS = [
   ["name", "Name", String, true],

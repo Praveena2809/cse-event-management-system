@@ -754,6 +754,7 @@ import { useAuth } from "../context/AuthContext";
 import { openCheckout } from "../services/razorpay";
 import { confirmDialog } from "../utils/confirm";
 import { assetUrl } from "../utils/media";
+import { AUDIENCE_SHORT, audienceBlocker } from "../utils/participantTypes";
 import PageHeader from "../components/ui/PageHeader";
 import EventPoster from "../components/ui/EventPoster";
 import EmptyState from "../components/ui/EmptyState";
@@ -789,7 +790,8 @@ function Fact({ label, children }) {
   );
 }
 
-function SubeventCard({ s, user, onRegister, busy }) {
+function SubeventCard({ s, user, onRegister, busy, audience = "open" }) {
+  const notForYou = audienceBlocker(user, audience);
   const now = new Date();
   const phase = phaseOf(s, now);
   const endDate = new Date(s.endAt);
@@ -811,6 +813,12 @@ function SubeventCard({ s, user, onRegister, busy }) {
     action = <button disabled className="btn btn-ghost btn-sm">Registration closed</button>;
   } else if (s.registrationsClosed) {
     action = <button disabled className="btn btn-ghost btn-sm">Closed by coordinator</button>;
+  } else if (notForYou) {
+    action = (
+      <button disabled className="btn btn-ghost btn-sm" title="Who can register is set by the event's coordinators">
+        {notForYou}
+      </button>
+    );
   } else {
     action = (
       <button type="button" onClick={() => onRegister(s._id)} disabled={busy} className="btn btn-primary btn-sm">
@@ -867,7 +875,7 @@ function SubeventCard({ s, user, onRegister, busy }) {
             </a>
           )}
           {/* Students from other colleges register as temporary guests */}
-          {!user && isGuestRegistrationOpen(s) && (
+          {!user && audience === "open" && isGuestRegistrationOpen(s) && (
             <Link to={`/guest/register/${s._id}`} className="btn btn-ghost btn-sm">
               Other college? Register as guest
             </Link>
@@ -1050,6 +1058,9 @@ export default function Events() {
                     <div className="flex flex-wrap items-center gap-2">
                       <span className="meta text-accent-text">{pad2(idx + 1)}</span>
                       <span className="badge">{fmtDate(e.date)}</span>
+                      <span className={`badge ${e.audience && e.audience !== "open" ? "badge-warn" : ""}`}>
+                        {AUDIENCE_SHORT[e.audience || "open"]}
+                      </span>
                       {e.venue && <span className="badge">{e.venue}</span>}
                     </div>
                     <h2 className="mt-4 text-[clamp(1.4rem,1rem+1.4vw,2.1rem)] leading-tight">{e.name}</h2>
@@ -1082,7 +1093,7 @@ export default function Events() {
                   <div className="overflow-hidden">
                     <div className="grid gap-4 border-t border-line bg-bg-2 p-4 sm:p-6 md:grid-cols-2 xl:grid-cols-3">
                       {subs.map((s) => (
-                        <SubeventCard key={s._id} s={s} user={user} onRegister={register} busy={busyId === s._id} />
+                        <SubeventCard key={s._id} s={s} user={user} onRegister={register} busy={busyId === s._id} audience={e.audience} />
                       ))}
                     </div>
                   </div>

@@ -10,6 +10,7 @@ import { evaluateCertificateEligibility } from "../utils/certificateEligibility.
 import { getOrIssueCertificate, sendCertificatePdf } from "../utils/certificateService.js";
 import { ACTIVE_REGISTRATION_STATUSES, isValidId, loadManagedSubevent } from "../utils/eventAccess.js";
 import { SEAT_STATUSES } from "../utils/waitlist.js";
+import { guestLinkAllowed } from "../utils/eligibility.js";
 import { getGuestRetentionDays } from "../utils/guestRetention.js";
 import { findGuestAnnouncements } from "./announcementController.js";
 import { guestAccessLinkTemplate, guestRegistrationTemplate } from "../templates/emailTemplates.js";
@@ -52,12 +53,13 @@ const loadGuestSubevent = async (res, subeventId) => {
     throw new Error("Guest registration is not available for this event");
   }
   const subevent = await Subevent.findById(subeventId)
-    .populate("event", "name date status deletedAt")
+    .populate("event", "name date status deletedAt audience")
     .populate("venue", "name location");
   if (
     !subevent ||
     subevent.deletedAt ||
     subevent.event?.deletedAt ||
+    !guestLinkAllowed(subevent.event) ||
     subevent.status !== "approved" ||
     subevent.event?.status !== "approved" ||
     !subevent.guestRegistration?.enabled
@@ -344,8 +346,12 @@ export const resendGuestAccess = asyncHandler(async (req, res) => {
 
 // PATCH /api/events/subevents/:id/guest-registration  (event managers / HOD)
 export const updateGuestRegistrationConfig = asyncHandler(async (req, res) => {
-  const { subevent } = await loadManagedSubevent(req, res, req.params.id);
+  const { subevent, event } = await loadManagedSubevent(req, res, req.params.id);
   const { enabled, opensAt, closesAt, extraFields = [] } = req.body || {};
+  if (enabled === true && !guestLinkAllowed(event)) {
+    res.status(400);
+    throw new Error("Guest links are only available for events open to other colleges. Change “Who can register” first.");
+  }
 
   if (typeof enabled !== "boolean") {
     res.status(400);

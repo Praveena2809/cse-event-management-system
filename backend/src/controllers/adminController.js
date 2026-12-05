@@ -1,6 +1,6 @@
 import crypto from "crypto";
 import { asyncHandler } from "../utils/asyncHandler.js";
-import { User, roles } from "../models/User.js";
+import { User, roles, PARTICIPANT_TYPES, CEG_TYPES, HOME_COLLEGE } from "../models/User.js";
 import { HeadCoordinatorAppointment } from "../models/HeadCoordinatorAppointment.js";
 import { sendEmail } from "../utils/email.js";
 
@@ -112,3 +112,29 @@ export const deleteUser = asyncHandler(async (req, res) => {
   res.json({ message: "User deleted" });
 });
 
+
+/**
+ * HOD / admin: correct a student's type (CEG CSE, other CEG department,
+ * other college, external). Students cannot change it themselves.
+ */
+export const updateParticipantType = asyncHandler(async (req, res) => {
+  const { participantType } = req.body || {};
+  if (!PARTICIPANT_TYPES.includes(participantType)) {
+    res.status(400);
+    throw new Error("Invalid participant type");
+  }
+  const user = await User.findById(req.params.id);
+  if (!user) {
+    res.status(404);
+    throw new Error("User not found");
+  }
+  if (["coordinator", "head_coordinator"].includes(user.role) && participantType !== "ceg_cse") {
+    res.status(409);
+    throw new Error("Coordinators must be CEG CSE students");
+  }
+  user.participantType = participantType;
+  if (CEG_TYPES.includes(participantType)) user.collegeName = HOME_COLLEGE;
+  if (participantType === "ceg_cse") user.department = "CSE";
+  await user.save();
+  res.json({ user: { id: user._id, name: user.name, participantType: user.participantType } });
+});

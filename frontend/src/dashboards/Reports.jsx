@@ -26,6 +26,14 @@ const presetsFor = (now) => {
   ];
 };
 
+const TYPES = [
+  ["ceg_cse", "CEG CSE"],
+  ["ceg_other", "Other CEG depts"],
+  ["other_college", "Guests · other colleges"],
+  ["external", "External guests"],
+  ["guest_link", "Guest-link registrations"],
+];
+
 const YEARS = [
   ["1", "1st year"],
   ["2", "2nd year"],
@@ -164,6 +172,18 @@ export default function Reports() {
                     );
                   })}
                 </ul>
+              )}
+              {r?.participationByType && (
+                <div className="mt-6">
+                  <p className="eyebrow mb-2">By account type</p>
+                  <div className="flex flex-wrap gap-1.5">
+                    {TYPES.map(([k, label]) => (
+                      <span key={k} className="badge">
+                        {label}: {r.participationByType[k] || 0}
+                      </span>
+                    ))}
+                  </div>
+                </div>
               )}
               {s && (
                 <dl className="mt-6 grid grid-cols-2 gap-px border border-line bg-line">

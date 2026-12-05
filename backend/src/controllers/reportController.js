@@ -72,8 +72,12 @@ export const buildDepartmentReport = async ({ from, to }) => {
 
   // participation by year of study (students; guests separately)
   const studentIds = [...new Set(regs.filter((r) => r.participant).map((r) => String(r.participant)))];
-  const students = await User.find({ _id: { $in: studentIds } }).select("year").lean();
+  const students = await User.find({ _id: { $in: studentIds } }).select("year participantType").lean();
   const yearOf = new Map(students.map((u) => [String(u._id), u.year]));
+  // CEG CSE / other CEG departments / guest accounts / guest links
+  const byType = { ceg_cse: 0, ceg_other: 0, other_college: 0, external: 0, guest_link: 0 };
+  for (const u of students) byType[u.participantType || "ceg_cse"] += 1;
+  byType.guest_link = regs.filter((r) => r.isGuest).length;
   const byYear = { 1: 0, 2: 0, 3: 0, 4: 0, [PASSED_OUT]: 0, unknown: 0, guests: 0 };
   const seen = new Set();
   for (const r of regs) {
@@ -140,6 +144,7 @@ export const buildDepartmentReport = async ({ from, to }) => {
       budgetSpent: round1(rows.reduce((t, r) => t + r.budgetSpent, 0)),
     },
     participationByYear: byYear,
+    participationByType: byType,
     events: rows,
   };
 };
@@ -202,6 +207,12 @@ const renderPdf = async (report) => {
     .fontSize(10)
     .fillColor("#111827")
     .text(`1st year: ${y[1]}   2nd year: ${y[2]}   3rd year: ${y[3]}   4th year: ${y[4]}   Passed out: ${y[PASSED_OUT]}   Not set: ${y.unknown}   Guests: ${y.guests}`);
+  const t = report.participationByType;
+  doc.moveDown(0.3);
+  doc
+    .fontSize(10)
+    .fillColor("#111827")
+    .text(`CEG CSE: ${t.ceg_cse}   Other CEG departments: ${t.ceg_other}   Other colleges: ${t.other_college}   External guests: ${t.external}   Guest-link registrations: ${t.guest_link}`);
   doc.moveDown(0.8);
 
   doc.fontSize(12).fillColor("#0f172a").text("Events");

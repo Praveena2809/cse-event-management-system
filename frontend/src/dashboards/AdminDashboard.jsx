@@ -1,4 +1,4 @@
-import { AcademicCapIcon, BuildingOffice2Icon, RectangleStackIcon, Squares2X2Icon, UsersIcon } from "@heroicons/react/24/outline";
+import { AcademicCapIcon, BuildingOffice2Icon, RectangleStackIcon, SparklesIcon, Squares2X2Icon, UsersIcon } from "@heroicons/react/24/outline";
 import DashboardLayout from "../layouts/DashboardLayout";
 
 export default function AdminDashboard() {
@@ -11,6 +11,7 @@ export default function AdminDashboard() {
         { to: "/dashboard/admin/venues", label: "Manage Venues", icon: BuildingOffice2Icon, section: "System" },
         { to: "/dashboard/admin/manage-events", label: "Manage Events", icon: RectangleStackIcon, section: "System" },
         { to: "/dashboard/admin/academic-year", label: "Academic Year", icon: AcademicCapIcon, section: "System" },
+        { to: "/dashboard/admin/flagship", label: "Homepage flagship", icon: SparklesIcon, section: "System" },
       ]}
     />
   );

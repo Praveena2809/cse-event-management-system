@@ -4,6 +4,7 @@ import { useAuth } from "../context/AuthContext";
 import { api } from "../services/api";
 import PageHeader from "../components/ui/PageHeader";
 import { STUDENT_YEARS, isPassedOut, yearLabel } from "../utils/year";
+import { HOME_COLLEGE, TYPE_LABEL, isGuestType } from "../utils/participantTypes";
 
 const STUDENT_ROLES = ["participant", "coordinator", "head_coordinator"];
 
@@ -27,14 +28,20 @@ export default function Profile() {
 
   const onChange = (e) => setForm((f) => ({ ...f, [e.target.name]: e.target.value }));
   const passedOut = isPassedOut(user?.year);
-  const isStudent = STUDENT_ROLES.includes(user?.role);
+  const type = user?.participantType || "ceg_cse";
+  const isCeg = type === "ceg_cse" || type === "ceg_other";
+  // external guests are not students: no year of study
+  const isStudent = STUDENT_ROLES.includes(user?.role) && type !== "external";
 
   const onSave = async (e) => {
     e.preventDefault();
     setSaving(true);
     try {
       const payload = { ...form };
-      if (passedOut) delete payload.year;
+      if (passedOut || !isStudent) delete payload.year;
+      // fixed by the student type (only the HOD / admin can change the type)
+      if (isCeg) delete payload.collegeName;
+      if (type === "ceg_cse") delete payload.department;
       await api.put("/auth/me", payload);
       await reload();
       toast.success("Profile updated");
@@ -59,6 +66,13 @@ export default function Profile() {
       <PageHeader index="//" eyebrow="Account" title="Profile" description="Update your details. Coordinator applications use these details automatically." />
 
       <form onSubmit={onSave} className="card grid gap-5 p-5 sm:p-6 md:grid-cols-2">
+        {STUDENT_ROLES.includes(user?.role) && (
+          <div className="flex flex-wrap items-center gap-2 border-b border-line pb-4 md:col-span-2">
+            <span className="field-label mb-0">Account type</span>
+            <span className={`badge ${isGuestType(type) ? "badge-warn" : "badge-accent"}`}>{TYPE_LABEL[type]}</span>
+            <span className="text-[12.5px] text-muted">Set at sign-up. Ask the HOD or admin if it is wrong.</span>
+          </div>
+        )}
         {input("name", "Name", { autoComplete: "name", required: true })}
         {input("phone", "Phone", { autoComplete: "tel", inputMode: "tel" })}
 
@@ -89,8 +103,22 @@ export default function Profile() {
         )}
         {isStudent && input("section", "Section", { placeholder: "e.g. A", maxLength: 10 })}
 
-        {input("department", "Department")}
-        {input("collegeName", "College name")}
+        {type === "ceg_cse" ? (
+          <div>
+            <p className="field-label">Department</p>
+            <p className="input mt-1 flex w-full items-center text-fg-2">CSE</p>
+          </div>
+        ) : (
+          input("department", "Department")
+        )}
+        {isCeg ? (
+          <div>
+            <p className="field-label">College</p>
+            <p className="input mt-1 flex w-full items-center truncate text-fg-2">{HOME_COLLEGE}</p>
+          </div>
+        ) : (
+          input("collegeName", type === "external" ? "Organisation" : "College name")
+        )}
 
         <div className="flex justify-end md:col-span-2">
           <button disabled={saving} className="btn btn-primary">

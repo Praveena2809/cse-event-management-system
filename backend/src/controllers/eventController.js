@@ -27,6 +27,7 @@ import {
 import { recordChange, snapshot, trackEventChange } from "../utils/eventChanges.js";
 import { clientUrl, notify } from "../utils/headCoordinators.js";
 import { promoteFromWaitlist } from "../utils/waitlist.js";
+import { EVENT_AUDIENCES } from "../utils/eligibility.js";
 
 const isOverlapping = (aStart, aEnd, bStart, bEnd) => {
   return aStart < bEnd && bStart < aEnd;
@@ -185,6 +186,11 @@ export const createMainEvent =
       // NEW
       subevents = "[]",
     } = req.body;
+    const audience = req.body.audience || "open";
+    if (!EVENT_AUDIENCES.includes(audience)) {
+      res.status(400);
+      throw new Error("Choose who can register for this event");
+    }
     const mainPoster = req.files?.find(
       (f) => f.fieldname === "poster"
     );
@@ -223,6 +229,7 @@ export const createMainEvent =
           ),
         miscNotesForHod,
         posterUrl,
+        audience,
         createdBy:
           req.user._id,
 
@@ -347,9 +354,17 @@ export const updateMainEvent = asyncHandler(async (req, res) => {
     throw new Error("Approved events cannot be edited (create a new version instead)");
   }
 
-  const fields = ["name", "description", "date", "budgetEstimate", "numberOfSubevents", "miscNotesForHod"];
+  if (req.body.audience !== undefined && !EVENT_AUDIENCES.includes(req.body.audience)) {
+    res.status(400);
+    throw new Error("Choose who can register for this event");
+  }
+  const fields = ["name", "description", "date", "budgetEstimate", "numberOfSubevents", "miscNotesForHod", "audience"];
   for (const f of fields) {
     if (req.body[f] !== undefined) event[f] = req.body[f];
+  }
+  // narrowing the audience switches guest links off
+  if (req.body.audience && req.body.audience !== "open") {
+    await Subevent.updateMany({ event: event._id }, { $set: { "guestRegistration.enabled": false } });
   }
 
   if (req.file?.path) {

@@ -319,6 +319,7 @@ import { evaluateCertificateEligibility } from "../utils/certificateEligibility.
 import { canManageSubevent, isValidId, loadManagedSubevent } from "../utils/eventAccess.js";
 import { newQr, promoteFromWaitlist, seatsTaken, waitlistPosition } from "../utils/waitlist.js";
 import { waitlistJoinedTemplate } from "../templates/emailTemplates.js";
+import { audienceBlocker } from "../utils/eligibility.js";
 const buildApiUrl = (path = "/") => {
   const base =
     process.env.API_URL ||
@@ -394,7 +395,10 @@ if (
 }
 if (
   subevent.eligibility &&
-  subevent.eligibility.length > 0
+  subevent.eligibility.length > 0 &&
+  // external guests are not students: year limits do not apply to them
+  // (whether they may register at all is decided by the event's audience)
+  participant.participantType !== "external"
 ) {
   const studentYear =
     String(participant.year);
@@ -468,6 +472,12 @@ if (
   throw new Error(
     "Registrations unavailable for this event"
   );
+}
+// who may register (CSE only / CEG only / open to other colleges)
+const audienceReason = audienceBlocker(participant, event);
+if (audienceReason) {
+  res.status(403);
+  throw new Error(audienceReason);
 }
     // prevent duplicate registration
     // one record per student per sub-event: a cancelled one is reactivated

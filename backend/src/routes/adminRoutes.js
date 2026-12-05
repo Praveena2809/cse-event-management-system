@@ -1,5 +1,5 @@
 import express from "express";
-import { createUser, deleteUser, listUsers, updateUserRole } from "../controllers/adminController.js";
+import { createUser, deleteUser, listUsers, updateParticipantType, updateUserRole } from "../controllers/adminController.js";
 import {
   closeAcademicYearNow,
   getAcademicCalendar,
@@ -13,6 +13,8 @@ router.get("/users", protect, requireRole("admin"), listUsers);
 router.post("/users", protect, requireRole("admin"), createUser);
 router.patch("/users/:id/role", protect, requireRole("admin"), updateUserRole);
 router.delete("/users/:id", protect, requireRole("admin"), deleteUser);
+// student type (CEG CSE / other CEG dept / other college / external): HOD or admin
+router.patch("/users/:id/participant-type", protect, requireRole("admin", "hod"), updateParticipantType);
 
 // Academic calendar: drives automatic year promotion of students
 router.get("/academic-calendar", protect, requireRole("admin"), getAcademicCalendar);

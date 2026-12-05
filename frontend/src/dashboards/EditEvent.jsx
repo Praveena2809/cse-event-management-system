@@ -4,6 +4,7 @@ import {
     useState,
   } from "react";
   import toast from "react-hot-toast";
+import { EVENT_AUDIENCES } from "../utils/participantTypes";
   import { api } from "../services/api";
   
   export default function CreateMainEvent() {
@@ -14,6 +15,7 @@ import {
       budgetEstimate: "",
       numberOfSubevents: "",
       miscNotesForHod: "",
+      audience: "open",
     
      
     });
@@ -79,13 +81,22 @@ const navigate = useNavigate();
               data.event.numberOfSubevents || "",
             miscNotesForHod:
               data.event.miscNotesForHod || "",
+            audience: data.event.audience || "open",
               posterUrl: data.event.posterUrl || "",
           });
       
           if (data.subevents?.length) {
             setSubevents(
               data.subevents.map((s) => ({
-                ...s,
+                // optional fields may be missing on older sub-events: keep inputs controlled
+                description: "",
+                eventManager: "",
+                managerPhone: "",
+                prizePool: "",
+                maxParticipants: 0,
+                entryFee: 0,
+                totalSessions: 1,
+                ...Object.fromEntries(Object.entries(s).filter(([, v]) => v !== null && v !== undefined)),
           
                 startAt: s.startAt
                   ? new Date(s.startAt)
@@ -331,6 +342,7 @@ const navigate = useNavigate();
           budgetEstimate: "",
           numberOfSubevents: "",
           miscNotesForHod: "",
+          audience: "open",
         });
   
         setPoster(null);
@@ -389,6 +401,82 @@ const navigate = useNavigate();
               required
             />
           </div>
+  
+
+          {/* Who can register */}
+  
+
+          <div className="md:col-span-2">
+  
+
+            <p className="field-label">Who can register</p>
+  
+
+            <div className="mt-1 grid gap-2 sm:grid-cols-3">
+  
+
+              {EVENT_AUDIENCES.map((a) => (
+  
+
+                <label
+  
+
+                  key={a.value}
+  
+
+                  className={`cursor-pointer border p-3 text-sm transition-colors ${
+  
+
+                    form.audience === a.value ? "border-accent bg-accent-soft" : "border-line bg-surface-2 hover:border-line-strong"
+  
+
+                  }`}
+  
+
+                >
+  
+
+                  <input
+  
+
+                    type="radio"
+  
+
+                    name="audience"
+  
+
+                    value={a.value}
+  
+
+                    checked={form.audience === a.value}
+  
+
+                    onChange={onChange}
+  
+
+                    className="mr-2"
+  
+
+                  />
+  
+
+                  <span className="font-semibold text-fg">{a.label}</span>
+  
+
+                  <span className="mt-1 block text-xs text-muted">{a.help}</span>
+  
+
+                </label>
+  
+
+              ))}
+  
+
+            </div>
+  
+
+          </div>
+
   
 
           {/* Date */}

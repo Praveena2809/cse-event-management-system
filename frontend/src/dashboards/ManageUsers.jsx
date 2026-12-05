@@ -7,7 +7,8 @@ import EmptyState from "../components/ui/EmptyState";
 import { confirmDialog } from "../utils/confirm";
 import { Pagination, SortHeader } from "../components/ui/DataTableControls";
 import { sortRows } from "../utils/table";
-import { ROLE_LABELS } from "../utils/roles";
+import { ROLE_LABELS, STUDENT_ROLES } from "../utils/roles";
+import { PARTICIPANT_TYPES } from "../utils/participantTypes";
 import { isPassedOut, yearLabel } from "../utils/year";
 
 const PAGE_SIZE = 10;
@@ -32,6 +33,16 @@ export default function ManageUsers() {
       await api.post("/admin/users", createForm);
       toast.success("User created (credentials emailed if SMTP configured)");
       setCreateForm({ name: "", email: "", role: "hod" });
+      load();
+    } catch (err) {
+      toast.error(err?.response?.data?.message || "Failed");
+    }
+  };
+
+  const updateType = async (id, participantType) => {
+    try {
+      await api.patch(`/admin/users/${id}/participant-type`, { participantType });
+      toast.success("Account type updated");
       load();
     } catch (err) {
       toast.error(err?.response?.data?.message || "Failed");
@@ -159,6 +170,7 @@ export default function ManageUsers() {
                   <SortHeader label="Name" col="name" sort={sort} onSort={onSort} />
                   <SortHeader label="Email" col="email" sort={sort} onSort={onSort} />
                   <SortHeader label="Year" col="year" sort={sort} onSort={onSort} />
+                  <SortHeader label="Type" col="participantType" sort={sort} onSort={onSort} />
                   <SortHeader label="Role" col="role" sort={sort} onSort={onSort} />
                   <th className="text-right">Actions</th>
                 </tr>
@@ -173,6 +185,26 @@ export default function ManageUsers() {
                         <span className="badge">Passed out</span>
                       ) : (
                         <span className={u.year ? "text-fg-2" : "text-faint"}>{yearLabel(u.year, { short: true })}</span>
+                      )}
+                    </td>
+                    <td>
+                      {STUDENT_ROLES.includes(u.role) ? (
+                        <select
+                          value={u.participantType || "ceg_cse"}
+                          onChange={(e) => updateType(u._id, e.target.value)}
+                          aria-label={`Type for ${u.name}`}
+                          className="input input-sm w-48"
+                          disabled={u.role !== "participant"}
+                          title={u.role !== "participant" ? "Coordinators are CEG CSE students" : undefined}
+                        >
+                          {PARTICIPANT_TYPES.map((t) => (
+                            <option key={t.value} value={t.value}>
+                              {t.short}
+                            </option>
+                          ))}
+                        </select>
+                      ) : (
+                        <span className="text-faint">staff</span>
                       )}
                     </td>
                     <td>

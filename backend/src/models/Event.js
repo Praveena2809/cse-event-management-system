@@ -230,6 +230,16 @@ const eventSchema = new mongoose.Schema(
       required: true,
     }, // coordinator
 
+    // Who may register (enforced for accounts and guest links):
+    //   cse_only   CSE students of CEG
+    //   ceg_only   any CEG student
+    //   open       other colleges and external guests too
+    audience: {
+      type: String,
+      enum: ["cse_only", "ceg_only", "open"],
+      default: "open",
+    },
+
     // Co-coordinators assigned by a head coordinator or the HOD. They manage
     // the event exactly like its creator (sub-events, registrations,
     // attendance, winners, certificates, announcements).

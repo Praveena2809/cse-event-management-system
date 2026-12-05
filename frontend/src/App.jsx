@@ -60,6 +60,7 @@ const Reports = lazy(() => import("./dashboards/Reports"));
 const Portfolio = lazy(() => import("./dashboards/Portfolio"));
 const HandoverNotes = lazy(() => import("./dashboards/HandoverNotes"));
 const PublicPortfolio = lazy(() => import("./pages/PublicPortfolio"));
+const FlagshipSettings = lazy(() => import("./dashboards/FlagshipSettings"));
 // Head Coordinator Dashboard
 const HeadCoordinatorDashboard = lazy(() => import("./dashboards/HeadCoordinatorDashboard"));
 const HeadCoordinatorOverview = lazy(() => import("./dashboards/HeadCoordinatorOverview"));
@@ -397,6 +398,7 @@ export default function App() {
     <Route path="budgets" element={<Budgets />} />
     <Route path="reports" element={<Reports />} />
     <Route path="handover" element={<HandoverNotes />} />
+    <Route path="flagship" element={<FlagshipSettings />} />
     <Route
       path="analytics"
       element={
@@ -449,6 +451,7 @@ export default function App() {
     <Route path="budgets" element={<Budgets />} />
     <Route path="reports" element={<Reports />} />
     <Route path="handover" element={<HandoverNotes />} />
+    <Route path="flagship" element={<FlagshipSettings />} />
   </Route>
 </Route>
            {/* Admin */}
@@ -491,6 +494,7 @@ export default function App() {
       path="academic-year"
       element={<AcademicCalendar />}
     />
+    <Route path="flagship" element={<FlagshipSettings />} />
   </Route>
 </Route>
           </Route>

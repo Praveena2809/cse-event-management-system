@@ -89,6 +89,19 @@ export default function Home() {
   const [failed, setFailed] = useState(false);
   const now = useNow(30000);
 
+  // flagship chosen by a head coordinator / HOD / admin (else automatic)
+  const [featured, setFeatured] = useState(null);
+  useEffect(() => {
+    let alive = true;
+    api.get("/site/flagship").then(
+      ({ data }) => alive && setFeatured(data.flagship),
+      () => {}
+    );
+    return () => {
+      alive = false;
+    };
+  }, []);
+
   useEffect(() => {
     let alive = true;
     api
@@ -114,14 +127,23 @@ export default function Home() {
   const thisWeek = upcomingAll.filter((s) => new Date(s.startAt) - now < WEEK).length;
   const next = upcomingAll[0];
 
-  // flagship: the next main event with the most sessions, else the most recent one
+  // flagship: the chosen event, else the next main event with the most
+  // sessions, else the most recent one
   const flagship = useMemo(() => {
+    const chosen = featured?.eventId && events.find((e) => String(e._id) === String(featured.eventId));
+    if (chosen) return chosen;
     const today = new Date();
     today.setHours(0, 0, 0, 0);
     const future = events.filter((e) => new Date(e.date) >= today);
     const pool = future.length ? future : [...events].reverse();
     return [...pool].sort((a, b) => (b.subevents?.length || 0) - (a.subevents?.length || 0))[0];
-  }, [events]);
+  }, [events, featured]);
+  const flagshipTitle = featured?.title || flagship?.name;
+  const flagshipBlurb = featured?.blurb || flagship?.description;
+  const flagshipCta = featured?.ctaLabel || "Register";
+  const canEditFlagship = ["head_coordinator", "hod", "admin"].includes(user?.role);
+  const flagshipEditPath =
+    user?.role === "admin" ? "/dashboard/admin/flagship" : user?.role === "hod" ? "/dashboard/hod/flagship" : "/dashboard/head-coordinator/flagship";
 
   // the main event has no type of its own: describe it by its sub-event types
   const flagshipFormat = (() => {
@@ -432,12 +454,19 @@ export default function Home() {
 
             <div className="flex flex-col justify-center px-4 py-16 sm:px-10 lg:px-16">
               <Reveal>
-                <p className="eyebrow-accent">02 / Flagship</p>
-                <h2 className="mt-6 font-pixel text-[clamp(2.6rem,1.6rem+4vw,6rem)] leading-[0.92] tracking-[0.04em]">{flagship.name}</h2>
-                <p className="mt-8 max-w-xl text-[17px] leading-relaxed text-muted">{flagship.description}</p>
+                <p className="eyebrow-accent flex flex-wrap items-center gap-3">
+                  02 / Flagship
+                  {canEditFlagship && (
+                    <Link to={flagshipEditPath} className="badge hover:border-accent hover:text-accent-text">
+                      Edit flagship
+                    </Link>
+                  )}
+                </p>
+                <h2 className="mt-6 font-pixel text-[clamp(2.6rem,1.6rem+4vw,6rem)] leading-[0.92] tracking-[0.04em]">{flagshipTitle}</h2>
+                <p className="mt-8 max-w-xl whitespace-pre-line text-[17px] leading-relaxed text-muted">{flagshipBlurb}</p>
                 <div className="mt-10 flex flex-wrap gap-3">
                   <Link to={`/events#event-${flagship._id}`} className="btn btn-primary btn-lg">
-                    Register <span className="btn-arrow">→</span>
+                    {flagshipCta} <span className="btn-arrow">→</span>
                   </Link>
                   <Link to={`/events#event-${flagship._id}`} className="btn btn-ghost btn-lg">
                     View schedule

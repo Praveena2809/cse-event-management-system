@@ -11,7 +11,7 @@ import { migrateCoordinatorApplications } from "./models/CoordinatorApplication.
 import { startAcademicYearJob } from "./utils/academicYear.js";
 import { startHeadCoordinatorJob } from "./utils/headCoordinators.js";
 import { startReminderJob } from "./utils/reminders.js";
-import { migrateUserIndexes } from "./models/User.js";
+import { migrateParticipantTypes, migrateUserIndexes } from "./models/User.js";
 import { migrateVolunteerIndexes } from "./models/Volunteer.js";
 import { startScheduledAnnouncementJob } from "./utils/scheduledAnnouncements.js";
 
@@ -26,6 +26,7 @@ await ensureRegistrationIndexes().catch((err) =>
 
 // Users / volunteers: token index repair (idempotent)
 await migrateUserIndexes().catch((err) => console.error("User index migration failed:", err.message));
+await migrateParticipantTypes().catch((err) => console.error("Participant type migration failed:", err.message));
 await migrateVolunteerIndexes().catch((err) => console.error("Volunteer index migration failed:", err.message));
 
 // Coordinator applications: legacy status/field/index migration (idempotent)

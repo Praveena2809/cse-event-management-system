@@ -71,9 +71,14 @@ export default function GuestAccess() {
           event ends. Enter your email to receive a new link.
         </p>
         <GuestResendAccess />
-        <Link to="/events" className="link inline-flex text-sm">
-          Browse events
-        </Link>
+        <div className="flex flex-wrap gap-x-6 gap-y-2 text-sm">
+          <Link to="/events" className="link inline-flex">
+            Browse events
+          </Link>
+          <Link to="/register?type=other_college" className="link inline-flex">
+            Create a guest participant account instead
+          </Link>
+        </div>
       </div>
     );
   }

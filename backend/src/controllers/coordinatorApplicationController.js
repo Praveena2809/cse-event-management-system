@@ -39,8 +39,17 @@ const notify = (mail) => {
 const isId = (id) => mongoose.Types.ObjectId.isValid(id);
 
 /** Why a user may not submit a new application right now (null = may apply). */
+const TYPE_BLOCKERS = {
+  ceg_other: "Coordinator applications are open to CSE students of CEG only",
+  other_college: "Guest participants from other colleges cannot apply to become coordinators",
+  external: "External guests cannot apply to become coordinators",
+};
+
 const applyBlocker = (user, latest) => {
+  if (["coordinator", "head_coordinator"].includes(user.role)) return "You are already a coordinator";
   if (user.role !== "participant") return "Only participants can apply to become coordinators";
+  const typeReason = TYPE_BLOCKERS[user.participantType];
+  if (typeReason) return typeReason;
   if (user.year === PASSED_OUT) return "Passed-out students cannot apply to become coordinators";
   if (latest?.status === "pending") return "You already have an application pending approval";
   return null;

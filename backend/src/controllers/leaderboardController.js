@@ -1,4 +1,4 @@
-import { User }
+import { User, CEG_TYPES }
 from "../models/User.js";
 import { Event } from "../models/Event.js";
 import { Subevent } from "../models/Subevent.js";
@@ -10,8 +10,9 @@ async (req, res) => {
   try {
     const leaderboard =
       await User.find({
+        // CEG students only: guest participants never appear on the leaderboard
         role: "participant",
-        collegeName: "College of Engineering, Guindy, Anna University"
+        participantType: { $in: CEG_TYPES },
       })
         .sort({
           points: -1,

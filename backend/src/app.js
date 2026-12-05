@@ -77,6 +77,7 @@ import budgetRoutes from "./routes/budgetRoutes.js";
 import reportRoutes from "./routes/reportRoutes.js";
 import calendarRoutes from "./routes/calendarRoutes.js";
 import portfolioRoutes from "./routes/portfolioRoutes.js";
+import siteRoutes from "./routes/siteRoutes.js";
 
 export const app = express();
 
@@ -177,6 +178,7 @@ app.use("/api/budgets", budgetRoutes);
 app.use("/api/reports", reportRoutes);
 app.use("/api/calendar", calendarRoutes);
 app.use("/api/portfolio", portfolioRoutes);
+app.use("/api/site", siteRoutes);
 
 // Error handlers
 app.use(notFound);

@@ -9,6 +9,7 @@ import {
   MegaphoneIcon,
   RectangleStackIcon,
   ShieldCheckIcon,
+  SparklesIcon,
   Squares2X2Icon,
   TrophyIcon,
 } from "@heroicons/react/24/outline";
@@ -25,6 +26,7 @@ export default function HodDashboard() {
         { to: "/dashboard/hod/coordinator-applications", label: "Coordinator Applications", icon: IdentificationIcon, section: "Department" },
         { to: "/dashboard/hod/head-coordinators", label: "Manage Head Coordinators", icon: ShieldCheckIcon, section: "Department" },
         { to: "/dashboard/hod/handover", label: "Handover notes", icon: DocumentTextIcon, section: "Department" },
+        { to: "/dashboard/hod/flagship", label: "Homepage flagship", icon: SparklesIcon, section: "Department" },
         { to: "/dashboard/hod/analytics", label: "Analytics", icon: ChartBarIcon, section: "Insights" },
         { to: "/dashboard/hod/reports", label: "Reports", icon: DocumentChartBarIcon, section: "Insights" },
         { to: "/dashboard/hod/budgets", label: "Budgets", icon: BanknotesIcon, section: "Insights" },

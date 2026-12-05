@@ -122,6 +122,10 @@ export default function GuestRegister() {
           {spotsLeft !== null && <p>👥 Spots left: {spotsLeft}</p>}
         </div>
         {subevent.description && <p className="mt-4 text-sm text-fg-2">{subevent.description}</p>}
+        <p className="mt-4 border-t border-line pt-3 text-[13px] text-muted">
+          Coming to more events? <Link to="/register?type=other_college" className="link">Create a guest participant account</Link> to
+          register with one login, keep your QR codes and download certificates any time.
+        </p>
       </div>
 
       {win.open ? (
