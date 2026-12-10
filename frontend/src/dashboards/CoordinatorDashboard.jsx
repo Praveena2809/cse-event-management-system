@@ -1,5 +1,7 @@
 import {
   BanknotesIcon,
+  CalendarDaysIcon,
+  DocumentCheckIcon,
   CheckBadgeIcon,
   HandRaisedIcon,
   DocumentPlusIcon,
@@ -23,6 +25,10 @@ export default function CoordinatorDashboard() {
         { to: "/dashboard/coordinator", label: "Overview", end: true, icon: Squares2X2Icon, section: "Events" },
         { to: "/dashboard/coordinator/create-event", label: "Propose Event", icon: DocumentPlusIcon, section: "Events" },
         { to: "/dashboard/coordinator/my-events", label: "My Events", icon: RectangleStackIcon, section: "Events" },
+        ...(user?.role === "faculty"
+          ? [{ to: "/dashboard/coordinator/advisor", label: "Advisor sign-off", icon: DocumentCheckIcon, section: "Events" }]
+          : []),
+        { to: "/dashboard/coordinator/calendar", label: "Department calendar", icon: CalendarDaysIcon, section: "Events" },
         { to: "/dashboard/coordinator/attendance", label: "Attendance", icon: UserGroupIcon, section: "Operations" },
         { to: "/dashboard/coordinator/qr-attendance", label: "QR Attendance", icon: QrCodeIcon, section: "Operations" },
         { to: "/dashboard/coordinator/certificate-templates", label: "Certificate Templates", icon: CheckBadgeIcon, section: "Operations" },

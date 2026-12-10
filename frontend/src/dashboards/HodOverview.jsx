@@ -14,7 +14,7 @@ import Stat from "../components/ui/Stat";
 import Panel from "../components/ui/Panel";
 import EmptyState from "../components/ui/EmptyState";
 import StatusBadge from "../components/ui/StatusBadge";
-import { fmtDate, fmtTime } from "../utils/format";
+import { fmtDate, fmtEventDays, fmtTime } from "../utils/format";
 
 export default function HodOverview() {
   const [proposals, setProposals] = useState([]);
@@ -82,7 +82,7 @@ export default function HodOverview() {
                 <div className="min-w-0 flex-1">
                   <p className="truncate font-medium text-fg">{e.name}</p>
                   <p className="meta">
-                    {e.createdBy?.name || "—"} · {fmtDate(e.date)} · {subevents.length} session{subevents.length === 1 ? "" : "s"}
+                    {e.createdBy?.name || "—"} · {fmtEventDays(e)} · {subevents.length} session{subevents.length === 1 ? "" : "s"}
                   </p>
                 </div>
                 <StatusBadge status={e.status} />

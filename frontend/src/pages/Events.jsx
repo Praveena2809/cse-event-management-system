@@ -759,7 +759,9 @@ import PageHeader from "../components/ui/PageHeader";
 import EventPoster from "../components/ui/EventPoster";
 import EmptyState from "../components/ui/EmptyState";
 import { SkeletonList } from "../components/ui/Skeleton";
-import { fmtDate, fmtDateTime, fmtTime, pad2 } from "../utils/format";
+import { fmtDateTime, fmtEventDays, fmtTime, pad2 } from "../utils/format";
+import { eligibilityText } from "../utils/year";
+import TeamRegisterModal from "../components/TeamRegisterModal";
 
 const STATUS_TABS = [
   ["all", "All"],
@@ -790,7 +792,18 @@ function Fact({ label, children }) {
   );
 }
 
-function SubeventCard({ s, user, onRegister, busy, audience = "open" }) {
+function Results({ results }) {
+  const show = (r) => (r.team ? `${r.team}` : r.name) + (r.college && !r.team ? ` · ${r.college}` : "");
+  return (
+    <div className="mt-4 border border-line bg-surface-2 p-3">
+      <p className="eyebrow mb-1">Results</p>
+      {results.winner && <p className="text-sm text-fg">🏆 {show(results.winner)}</p>}
+      {results.runner && <p className="text-sm text-fg-2">🥈 {show(results.runner)}</p>}
+    </div>
+  );
+}
+
+function SubeventCard({ s, user, onRegister, onRegisterTeam, busy, audience = "open" }) {
   const notForYou = audienceBlocker(user, audience);
   const now = new Date();
   const phase = phaseOf(s, now);
@@ -819,6 +832,12 @@ function SubeventCard({ s, user, onRegister, busy, audience = "open" }) {
         {notForYou}
       </button>
     );
+  } else if (s.team?.enabled) {
+    action = (
+      <button type="button" onClick={() => onRegisterTeam(s)} className="btn btn-primary btn-sm">
+        Register a team <span className="btn-arrow">→</span>
+      </button>
+    );
   } else {
     action = (
       <button type="button" onClick={() => onRegister(s._id)} disabled={busy} className="btn btn-primary btn-sm">
@@ -839,7 +858,12 @@ function SubeventCard({ s, user, onRegister, busy, audience = "open" }) {
             </span>
           )}
           {phase === "past" && <span className="badge">Ended</span>}
-          {Number(s.entryFee) > 0 ? <span className="badge">₹{s.entryFee}</span> : <span className="badge">Free</span>}
+          {Number(s.entryFee) > 0 ? <span className="badge">₹{s.entryFee}{s.team?.enabled ? " / team" : ""}</span> : <span className="badge">Free</span>}
+          {s.team?.enabled && (
+            <span className="badge badge-warn">
+              Teams of {s.team.minSize === s.team.maxSize ? s.team.minSize : `${s.team.minSize}–${s.team.maxSize}`}
+            </span>
+          )}
         </div>
         <h4 className="mt-3 text-lg font-semibold leading-snug text-fg">{s.name}</h4>
         {s.description && <p className="mt-1 line-clamp-3 text-sm text-muted">{s.description}</p>}
@@ -851,7 +875,7 @@ function SubeventCard({ s, user, onRegister, busy, audience = "open" }) {
           <Fact label="Ends">{fmtTime(s.endAt) || "—"}</Fact>
           {(Array.isArray(s.eligibility) ? s.eligibility.length > 0 : s.eligibility) && (
             <Fact label="Eligibility">
-              {Array.isArray(s.eligibility) ? `Year ${s.eligibility.join(", ")}` : s.eligibility}
+              {eligibilityText(s.eligibility)}
             </Fact>
           )}
           {s.prizePool && <Fact label="Prize pool">{s.prizePool}</Fact>}
@@ -862,6 +886,7 @@ function SubeventCard({ s, user, onRegister, busy, audience = "open" }) {
             </Fact>
           )}
         </dl>
+        {s.results && <Results results={s.results} />}
 
         <div className="mt-auto flex flex-wrap gap-2 pt-5">
           {action}
@@ -875,7 +900,7 @@ function SubeventCard({ s, user, onRegister, busy, audience = "open" }) {
             </a>
           )}
           {/* Students from other colleges register as temporary guests */}
-          {!user && audience === "open" && isGuestRegistrationOpen(s) && (
+          {!user && audience === "open" && !s.team?.enabled && isGuestRegistrationOpen(s) && (
             <Link to={`/guest/register/${s._id}`} className="btn btn-ghost btn-sm">
               Other college? Register as guest
             </Link>
@@ -894,6 +919,7 @@ export default function Events() {
   const [type, setType] = useState("all");
   const [open, setOpen] = useState({});
   const [busyId, setBusyId] = useState(null);
+  const [teamFor, setTeamFor] = useState(null);
   const { user } = useAuth();
   const { hash } = useLocation();
 
@@ -1057,7 +1083,7 @@ export default function Events() {
                   <div className="flex flex-col p-6">
                     <div className="flex flex-wrap items-center gap-2">
                       <span className="meta text-accent-text">{pad2(idx + 1)}</span>
-                      <span className="badge">{fmtDate(e.date)}</span>
+                      <span className="badge">{fmtEventDays(e)}</span>
                       <span className={`badge ${e.audience && e.audience !== "open" ? "badge-warn" : ""}`}>
                         {AUDIENCE_SHORT[e.audience || "open"]}
                       </span>
@@ -1093,7 +1119,7 @@ export default function Events() {
                   <div className="overflow-hidden">
                     <div className="grid gap-4 border-t border-line bg-bg-2 p-4 sm:p-6 md:grid-cols-2 xl:grid-cols-3">
                       {subs.map((s) => (
-                        <SubeventCard key={s._id} s={s} user={user} onRegister={register} busy={busyId === s._id} audience={e.audience} />
+                        <SubeventCard key={s._id} s={s} user={user} onRegister={register} onRegisterTeam={setTeamFor} busy={busyId === s._id} audience={e.audience} />
                       ))}
                     </div>
                   </div>
@@ -1103,6 +1129,7 @@ export default function Events() {
           })}
         </div>
       )}
+      {teamFor && <TeamRegisterModal subevent={teamFor} onClose={() => setTeamFor(null)} />}
     </div>
   );
 }

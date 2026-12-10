@@ -11,10 +11,6 @@ import {
 } from "./certificatePdf.js";
 import { HttpError } from "./httpError.js";
 
-const buildApiUrl = (path = "/") => {
-  const base = process.env.API_URL || `http://localhost:${process.env.PORT || 5000}`;
-  return `${base}${path}`;
-};
 
 export const registrantName = (reg) =>
   reg.isGuest ? reg.guest?.name || "Guest" : reg.participant?.name || "";
@@ -96,8 +92,9 @@ export const getOrIssueCertificate = async (registrationId) => {
   return { cert, registration: reg, eligibility };
 };
 
+// QR codes open the public verification page of the web app
 export const certificateVerificationUrl = (cert) =>
-  buildApiUrl(`/api/registrations/certificates/verify/${cert.verificationToken}`);
+  `${(process.env.CLIENT_URL || "http://localhost:5173").replace(/\/+$/, "")}/verify/${cert.verificationToken}`;
 
 /** Renders an issued certificate with the template version it was pinned to. */
 export const renderCertificatePdf = async (cert) => {

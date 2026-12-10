@@ -5,6 +5,7 @@ import { Subevent } from "../models/Subevent.js";
 import { User } from "../models/User.js";
 import { sendEmail } from "./email.js";
 import { waitlistPromotedTemplate } from "../templates/emailTemplates.js";
+import { pushToUsers } from "./webPush.js";
 
 /**
  * WAITLISTS
@@ -68,6 +69,12 @@ export const promoteFromWaitlist = async (subeventId) => {
     promoted.push(next);
 
     if (next.participant) {
+      pushToUsers([next.participant], {
+        title: `A spot opened up: ${subevent.name}`.slice(0, 120),
+        body: subevent.entryFee > 0 ? "Pay the entry fee from My Registrations to confirm your place." : "You're in — your registration is confirmed.",
+        url: "/dashboard/participant/registrations",
+        tag: `waitlist-${next._id}`,
+      }).catch(() => {});
       if (!(subevent.entryFee > 0)) await User.updateOne({ _id: next.participant }, { $inc: { points: 2 } });
       const user = await User.findById(next.participant).select("name email").lean();
       if (user?.email) {

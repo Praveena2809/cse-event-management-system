@@ -43,7 +43,7 @@ export default function Register() {
     try {
       const payload = { ...form };
       delete payload.confirmPassword;
-      await signup({
+      const created = await signup({
         ...payload,
         collegeName: isCeg ? HOME_COLLEGE : form.collegeName.trim(),
         department: type === "ceg_cse" ? "CSE" : form.department.trim(),
@@ -51,8 +51,8 @@ export default function Register() {
         registerNumber: isCeg ? form.registerNumber : form.registerNumber || "",
         role: "participant",
       });
-      toast.success("Account created. Please verify your email before logging in.");
-      navigate("/login/participant");
+      toast.success("Account created. Enter the code we emailed you.");
+      navigate(`/verify-email?email=${encodeURIComponent(created?.email || form.email)}&sent=1`);
     } catch (err) {
       toast.error(err?.response?.data?.message || "Sign up failed");
     } finally {
@@ -167,6 +167,7 @@ export default function Register() {
                   <option value="2">2nd year</option>
                   <option value="3">3rd year</option>
                   <option value="4">4th year</option>
+                  <option value="other">Others (PG / M.Sc / Research scholars)</option>
                 </select>
               </div>
             )}

@@ -23,6 +23,33 @@ import {
   isValidId,
 } from "../utils/eventAccess.js";
 import { sendEmail } from "../utils/email.js";
+import { pushToUsers } from "../utils/webPush.js";
+
+/** Users who should get a browser notification for an announcement (null = everyone). */
+const pushRecipients = async (announcement, recipients) => {
+  switch (announcement.audience) {
+    case "roles":
+      return recipients || [];
+    case "general":
+      return null;
+    case "faculty_coordinators":
+      return (await User.find({ role: { $in: [...COORDINATOR_ROLES, "hod", "admin"] } }).select("_id").lean()).map((u) => u._id);
+    case "faculty_only":
+      return (await User.find({ role: { $in: ["faculty", "hod", "admin"] } }).select("_id").lean()).map((u) => u._id);
+    case "event": {
+      const subIds = announcement.subevent
+        ? [announcement.subevent]
+        : await Subevent.distinct("_id", { event: announcement.event });
+      return Registration.distinct("participant", {
+        subevent: { $in: subIds },
+        status: { $in: ACTIVE_REGISTRATION_STATUSES },
+        participant: { $ne: null },
+      });
+    }
+    default:
+      return [];
+  }
+};
 import {
   departmentAnnouncementTemplate,
   guestAnnouncementTemplate,
@@ -297,6 +324,19 @@ export const deliverAnnouncement = async (announcement, sender) => {
       console.log("Guest announcement emails failed:", err.message);
     }
   }
+
+  // browser notifications (when configured); never blocks the response
+  pushRecipients(announcement, set.recipients)
+    .then((ids) => {
+      const targets = ids === null ? null : ids.filter((id) => String(id) !== String(sender?._id));
+      return pushToUsers(targets, {
+        title: String(announcement.title || "Announcement").slice(0, 120),
+        body: String(announcement.message || "").slice(0, 180),
+        url: "/",
+        tag: `announcement-${announcement._id}`,
+      });
+    })
+    .catch(() => {});
 
   if (announcement.emailRequested && userFilter) {
     emailAnnouncement({

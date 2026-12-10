@@ -23,7 +23,7 @@ const day = (d) => new Date(d).toLocaleDateString("en-IN", { ...IST, dateStyle: 
 const pct = (a, b) => (b ? Math.round((a / b) * 1000) / 10 : 0);
 const round1 = (n) => Math.round(n * 10) / 10;
 
-const parseRange = (q) => {
+export const parseRange = (q) => {
   const from = q.from ? new Date(q.from) : null;
   const to = q.to ? new Date(q.to) : null;
   if (!from || !to || Number.isNaN(+from) || Number.isNaN(+to)) throw new HttpError(400, "Choose a start and end date");
@@ -34,7 +34,7 @@ const parseRange = (q) => {
 
 export const buildDepartmentReport = async ({ from, to }) => {
   const events = await Event.find({ status: "approved", deletedAt: null, date: { $gte: from, $lte: to } })
-    .select("name date budgetEstimate createdBy")
+    .select("name date budgetEstimate createdBy report")
     .populate("createdBy", "name")
     .sort({ date: 1 })
     .lean();
@@ -78,7 +78,7 @@ export const buildDepartmentReport = async ({ from, to }) => {
   const byType = { ceg_cse: 0, ceg_other: 0, other_college: 0, external: 0, guest_link: 0 };
   for (const u of students) byType[u.participantType || "ceg_cse"] += 1;
   byType.guest_link = regs.filter((r) => r.isGuest).length;
-  const byYear = { 1: 0, 2: 0, 3: 0, 4: 0, [PASSED_OUT]: 0, unknown: 0, guests: 0 };
+  const byYear = { 1: 0, 2: 0, 3: 0, 4: 0, other: 0, [PASSED_OUT]: 0, unknown: 0, guests: 0 };
   const seen = new Set();
   for (const r of regs) {
     if (r.isGuest) {
@@ -89,7 +89,7 @@ export const buildDepartmentReport = async ({ from, to }) => {
     if (seen.has(key)) continue;
     seen.add(key);
     const y = yearOf.get(key);
-    if (y in byYear && y !== "guests") byYear[y] += 1;
+    if (y in byYear && y !== "guests" && y !== "unknown") byYear[y] += 1;
     else byYear.unknown += 1;
   }
 
@@ -118,6 +118,9 @@ export const buildDepartmentReport = async ({ from, to }) => {
       volunteerHours: round1(vol?.hours || 0),
       budgetPlanned: Number(e.budgetEstimate || 0),
       budgetSpent: round1(spentByEvent.get(String(e._id)) || 0),
+      reportFiled: e.report?.submittedAt ? "Yes" : "No",
+      reportSummary: e.report?.summary || "",
+      reportOutcomes: e.report?.outcomes || "",
     };
   });
 
@@ -142,6 +145,7 @@ export const buildDepartmentReport = async ({ from, to }) => {
       volunteerHours: round1(volunteers.reduce((t, v) => t + v.hours, 0)),
       budgetPlanned: rows.reduce((t, r) => t + r.budgetPlanned, 0),
       budgetSpent: round1(rows.reduce((t, r) => t + r.budgetSpent, 0)),
+      reportsFiled: rows.filter((r) => r.reportFiled === "Yes").length,
     },
     participationByYear: byYear,
     participationByType: byType,
@@ -166,6 +170,9 @@ const CSV_FIELDS = [
   ["volunteerHours", "Volunteer hours"],
   ["budgetPlanned", "Budget planned (INR)"],
   ["budgetSpent", "Budget spent (INR)"],
+  ["reportFiled", "Post-event report"],
+  ["reportSummary", "Report summary"],
+  ["reportOutcomes", "Outcomes"],
 ];
 
 const renderPdf = async (report) => {
@@ -192,6 +199,7 @@ const renderPdf = async (report) => {
     ["Feedback", s.feedbackCount ? `${s.averageRating}/5 from ${s.feedbackCount} responses` : "No feedback"],
     ["Volunteers", `${s.volunteers} students, ${s.volunteerHours} hours`],
     ["Budget", `Rs ${s.budgetSpent.toLocaleString("en-IN")} spent of Rs ${s.budgetPlanned.toLocaleString("en-IN")} planned`],
+    ["Post-event reports filed", `${s.reportsFiled} of ${s.events}`],
   ];
   doc.fontSize(12).fillColor("#0f172a").text("Summary");
   doc.moveDown(0.3);
@@ -206,7 +214,7 @@ const renderPdf = async (report) => {
   doc
     .fontSize(10)
     .fillColor("#111827")
-    .text(`1st year: ${y[1]}   2nd year: ${y[2]}   3rd year: ${y[3]}   4th year: ${y[4]}   Passed out: ${y[PASSED_OUT]}   Not set: ${y.unknown}   Guests: ${y.guests}`);
+    .text(`1st year: ${y[1]}   2nd year: ${y[2]}   3rd year: ${y[3]}   4th year: ${y[4]}   PG / M.Sc / research: ${y.other ?? 0}   Passed out: ${y[PASSED_OUT]}   Not set: ${y.unknown}   Guests: ${y.guests}`);
   const t = report.participationByType;
   doc.moveDown(0.3);
   doc
@@ -256,6 +264,20 @@ const renderPdf = async (report) => {
     ]);
   }
   if (!report.events.length) doc.fontSize(10).fillColor("#64748b").text("No approved events in this period.");
+
+  const filed = report.events.filter((r) => r.reportFiled === "Yes");
+  if (filed.length) {
+    doc.addPage();
+    doc.fontSize(12).fillColor("#0f172a").text(`Post-event reports (${filed.length} of ${report.events.length} events)`);
+    doc.moveDown(0.4);
+    for (const r of filed) {
+      if (doc.y > doc.page.height - 120) doc.addPage();
+      doc.fontSize(10.5).fillColor("#0f172a").text(`${r.event} · ${r.date}`);
+      doc.fontSize(9).fillColor("#334155").text(r.reportSummary.slice(0, 900));
+      if (r.reportOutcomes) doc.fillColor("#475569").text(`Outcomes: ${r.reportOutcomes.slice(0, 500)}`);
+      doc.moveDown(0.6);
+    }
+  }
 
   doc.end();
   await new Promise((r) => doc.on("end", r));

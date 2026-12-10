@@ -11,6 +11,7 @@ import { Attendance } from "../models/Attendance.js";
 import { ACTIVE_REGISTRATION_STATUSES } from "../utils/eventAccess.js";
 import { clientUrl, endAppointment, notify } from "../utils/headCoordinators.js";
 import { headCoordinatorAppointedTemplate } from "../templates/emailTemplates.js";
+import { audit } from "../utils/audit.js";
 
 /*
  * HEAD COORDINATOR MANAGEMENT
@@ -269,6 +270,13 @@ export const appointHeadCoordinator = asyncHandler(async (req, res) => {
     });
   }
 
+  await audit(req, {
+    action: "head_coordinator.appointed",
+    targetType: "user",
+    targetId: user._id,
+    targetLabel: user.name,
+    details: { termEnd: end, remarks: cleanRemarks },
+  });
   const populated = await appointmentPopulate(HeadCoordinatorAppointment.findById(appointment._id)).lean();
   res.status(201).json({ message: `${user.name} is now a head coordinator`, appointment: populated });
 });
@@ -292,6 +300,13 @@ export const revokeHeadCoordinator = asyncHandler(async (req, res) => {
   if (!ended) throw new HttpError(409, "This appointment is no longer active");
 
   const populated = await appointmentPopulate(HeadCoordinatorAppointment.findById(ended._id)).lean();
+  await audit(req, {
+    action: "head_coordinator.revoked",
+    targetType: "user",
+    targetId: populated?.user?._id,
+    targetLabel: populated?.user?.name,
+    details: { remarks },
+  });
   res.json({ message: "Head coordinator appointment revoked", appointment: populated });
 });
 

@@ -3,5 +3,6 @@
 **/.env.local
 **/dist
 backend/uploads
+backend/private-uploads
 *.log
 

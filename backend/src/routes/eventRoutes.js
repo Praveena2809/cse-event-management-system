@@ -163,6 +163,7 @@ resubmitEventProposal,
   deleteEvent,
   getEventById,
   listMyEvents,
+  listAllEventsForAdmin,
   listPendingApprovals,
   listPublicEvents,
   rejectEvent,
@@ -185,6 +186,12 @@ resubmitEventProposal,
   approveReschedule,
   restoreEvent,
   setEventCoordinators,
+  listFacultyAdvisors,
+  listAdvisorQueue,
+  reviewAsAdvisor,
+  cloneEvent,
+  getEventReport,
+  saveEventReport,
 } from "../controllers/eventController.js";
 
 import {
@@ -230,6 +237,22 @@ router.get(
 );
 
 //
+// FACULTY ADVISOR SIGN-OFF
+//
+
+router.get("/advisors/faculty", protect, requireRole(...COORDINATOR_ROLES, "hod"), listFacultyAdvisors);
+router.get("/advisor/queue", protect, requireRole("faculty"), listAdvisorQueue);
+router.post("/:id/advisor-review", protect, requireRole("faculty"), reviewAsAdvisor);
+
+//
+// CLONE + POST-EVENT REPORT
+//
+
+router.post("/:id/clone", protect, requireRole(...COORDINATOR_ROLES, "hod"), cloneEvent);
+router.get("/:id/report", protect, requireRole(...COORDINATOR_ROLES, "hod"), getEventReport);
+router.put("/:id/report", protect, requireRole(...COORDINATOR_ROLES, "hod"), imageUpload.array("photos", 8), saveEventReport);
+
+//
 // COORDINATOR
 //
 
@@ -242,7 +265,8 @@ router.get(
 router.get(
   "/:id/edit",
   protect,
-  requireRole(...COORDINATOR_ROLES),
+  // admin edits any event from the admin dashboard
+  requireRole(...COORDINATOR_ROLES, "admin"),
   getEventForEdit
 );
 
@@ -263,10 +287,13 @@ router.post(
 router.put(
   "/:id",
   protect,
-  requireRole(...COORDINATOR_ROLES),
+  requireRole(...COORDINATOR_ROLES, "admin"),
   upload.any(),
   updateMainEvent
 );
+
+// Admin: every event in every state (deleted ones too) for the admin dashboard
+router.get("/admin/all", protect, requireRole("admin"), listAllEventsForAdmin);
 
 router.post(
   "/:eventId/subevents",

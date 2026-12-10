@@ -3,6 +3,7 @@ import { asyncHandler } from "../utils/asyncHandler.js";
 import { User, roles, PARTICIPANT_TYPES, CEG_TYPES, HOME_COLLEGE } from "../models/User.js";
 import { HeadCoordinatorAppointment } from "../models/HeadCoordinatorAppointment.js";
 import { sendEmail } from "../utils/email.js";
+import { audit } from "../utils/audit.js";
 
 export const listUsers = asyncHandler(async (req, res) => {
   const users = await User.find().select("-password").sort({ createdAt: -1 });
@@ -65,6 +66,7 @@ export const createUser = asyncHandler(async (req, res) => {
   } catch (e) {
     console.log("Email test failed:", e.message);
   }
+  await audit(req, { action: "user.created", targetType: "user", targetId: user._id, targetLabel: `${user.name} <${user.email}>`, details: { role } });
   res.status(201).json({
     user: { id: user._id, name: user.name, email: user.email, role: user.role, isEmailVerified: user.isEmailVerified },
   });
@@ -92,8 +94,12 @@ export const updateUserRole = asyncHandler(async (req, res) => {
     res.status(409);
     throw new Error("Ask the HOD to revoke the head coordinator appointment first");
   }
+  const previousRole = user.role;
   user.role = role;
   await user.save();
+  if (previousRole !== role) {
+    await audit(req, { action: "user.role_changed", targetType: "user", targetId: user._id, targetLabel: user.name, details: { from: previousRole, to: role } });
+  }
   res.json({ user: { id: user._id, name: user.name, email: user.email, role: user.role } });
 });
 
@@ -109,6 +115,7 @@ export const deleteUser = asyncHandler(async (req, res) => {
     { user: user._id, status: "active" },
     { $set: { status: "revoked", endedAt: new Date(), endedBy: req.user._id, endRemarks: "Account deleted" } }
   );
+  await audit(req, { action: "user.deleted", targetType: "user", targetId: user._id, targetLabel: `${user.name} <${user.email}>`, details: { role: user.role } });
   res.json({ message: "User deleted" });
 });
 
@@ -132,9 +139,13 @@ export const updateParticipantType = asyncHandler(async (req, res) => {
     res.status(409);
     throw new Error("Coordinators must be CEG CSE students");
   }
+  const previousType = user.participantType;
   user.participantType = participantType;
   if (CEG_TYPES.includes(participantType)) user.collegeName = HOME_COLLEGE;
   if (participantType === "ceg_cse") user.department = "CSE";
   await user.save();
+  if (previousType !== participantType) {
+    await audit(req, { action: "user.participant_type_changed", targetType: "user", targetId: user._id, targetLabel: user.name, details: { from: previousType, to: participantType } });
+  }
   res.json({ user: { id: user._id, name: user.name, participantType: user.participantType } });
 });

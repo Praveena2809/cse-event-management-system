@@ -1,9 +1,21 @@
 import { useEffect, useState } from "react";
+import { blockEnterSubmit } from "../utils/forms";
+import { STUDENT_YEARS, eligibilityLabel } from "../utils/year";
 import toast from "react-hot-toast";
 import { api } from "../services/api";
 import { useNavigate } from "react-router-dom";
 import SubeventManagement from "../components/SubeventManagement";
 import { useAuth } from "../context/AuthContext";
+import CloneEventModal from "../components/CloneEventModal";
+import EventReportModal from "../components/EventReportModal";
+import StatusBadge from "../components/ui/StatusBadge";
+
+// approved events whose sessions have all ended can be reported on
+const eventOver = (e) => {
+  const ends = (e.subevents || []).filter((s) => s.status === "approved").map((s) => new Date(s.endAt));
+  const last = ends.length ? Math.max(...ends) : new Date(e.date).getTime();
+  return last < Date.now();
+};
 
 // scope="all": head coordinators manage every department event here
 export default function MyEvents({ scope }) {
@@ -12,6 +24,8 @@ export default function MyEvents({ scope }) {
   const myId = String(user?._id || user?.id || "");
   const editBase = allEvents ? "/dashboard/head-coordinator" : "/dashboard/coordinator";
   const [events, setEvents] = useState([]);
+  const [cloning, setCloning] = useState(null);
+  const [reporting, setReporting] = useState(null);
   const [, setEditPoster] = useState(null);
   const [
     editingSubevent,
@@ -28,7 +42,7 @@ export default function MyEvents({ scope }) {
     venue: "",
     startAt: "",
     endAt: "",
-    eligibility: ["1", "2", "3", "4"],
+    eligibility: [...STUDENT_YEARS],
     maxParticipants: "",
     entryFee: "",
     eventManager: "",
@@ -71,7 +85,7 @@ export default function MyEvents({ scope }) {
   
       endAt: subevent.endAt?.slice(0, 16),
   
-      eligibility: subevent.eligibility || ["1", "2", "3", "4"],
+      eligibility: subevent.eligibility || [...STUDENT_YEARS],
   
       totalSessions: subevent.totalSessions || 1,
   
@@ -420,7 +434,7 @@ const closeAttendance =
         venue: "",
         startAt: "",
         endAt: "",
-        eligibility: ["1", "2", "3", "4"],
+        eligibility: [...STUDENT_YEARS],
         maxParticipants: "",
         entryFee: "",
         eventManager: "",
@@ -552,6 +566,21 @@ certificateSettings: {
       ? ` • Reason: ${e.rejectionReason}`
       : ""}
   </p>
+  {e.advisorReview?.status && e.advisorReview.status !== "none" && (
+    <p className="mt-2 flex flex-wrap items-center gap-2 text-xs text-muted">
+      Faculty advisor{e.facultyAdvisor?.name ? ` (${e.facultyAdvisor.name})` : ""}:
+      {e.advisorReview.status === "pending" && e.status === "pending_review" ? (
+        <span className="badge badge-warn">Waiting for sign-off</span>
+      ) : (
+        <StatusBadge status={e.advisorReview.status} />
+      )}
+    </p>
+  )}
+  {e.report?.submittedAt && (
+    <p className="mt-2">
+      <span className="badge badge-success">Completed · report filed</span>
+    </p>
+  )}
   {e.hodFeedback && (
   <div className="mt-3 rounded-md border border-warn/40 bg-warn-soft p-3">
     <p className="font-semibold text-warn">
@@ -583,6 +612,14 @@ certificateSettings: {
 
 {/* Right Side Buttons */}
 <div className="flex flex-wrap justify-start gap-3 md:justify-end">
+  {e.status === "approved" && eventOver(e) && (
+    <button type="button" onClick={() => setReporting(e)} className={e.report?.submittedAt ? "btn btn-ghost" : "btn btn-primary"}>
+      {e.report?.submittedAt ? "Edit report" : "File post-event report"}
+    </button>
+  )}
+  <button type="button" onClick={() => setCloning(e)} className="btn btn-ghost">
+    Copy event
+  </button>
 {[
   "rejected",
   "revision_requested",
@@ -747,7 +784,7 @@ certificateSettings: {
             </button>
           </div>
 
-          <form onSubmit={onCreateSubevent} className="mt-4 grid gap-4 md:grid-cols-2">
+          <form onSubmit={onCreateSubevent} onKeyDown={blockEnterSubmit} className="mt-4 grid gap-4 md:grid-cols-2">
             <div>
               <label className="field-label">Type</label>
               <select
@@ -848,12 +885,7 @@ certificateSettings: {
   </label>
 
   <div className="mt-2 space-y-2">
-    {[
-      "1",
-      "2",
-      "3",
-      "4",
-    ].map((year) => (
+    {STUDENT_YEARS.map((year) => (
       <label
         key={year}
         className="flex items-center gap-2"
@@ -884,7 +916,7 @@ certificateSettings: {
           }}
         />
 
-        {year} Year
+        {eligibilityLabel(year)}
       </label>
     ))}
   </div>
@@ -1314,12 +1346,7 @@ Eligibility
 </label>
 
 <div className="mt-2 space-y-2">
-{[
-"1",
-"2",
-"3",
-"4",
-].map((year) => (
+{STUDENT_YEARS.map((year) => (
 <label
 key={year}
 className="flex items-center gap-2"
@@ -1350,7 +1377,7 @@ if (e.target.checked) {
 }}
 />
 
-{year} Year
+{eligibilityLabel(year)}
 </label>
 ))}
 </div>
@@ -1692,9 +1719,11 @@ Minimum Attendance Percentage
                                   r._id
                                 }
                               >
-                                {r.isGuest
-                                  ? `${r.guest?.name} (Guest)`
-                                  : r.participant?.name}
+                                {r.team?.name
+                                  ? `Team ${r.team.name} (${r.isGuest ? r.guest?.name : r.participant?.name})`
+                                  : r.isGuest
+                                    ? `${r.guest?.name} (Guest)`
+                                    : r.participant?.name}
                               </option>
                             )
                           )}
@@ -1747,9 +1776,11 @@ Minimum Attendance Percentage
                                   r._id
                                 }
                               >
-                                {r.isGuest
-                                  ? `${r.guest?.name} (Guest)`
-                                  : r.participant?.name}
+                                {r.team?.name
+                                  ? `Team ${r.team.name} (${r.isGuest ? r.guest?.name : r.participant?.name})`
+                                  : r.isGuest
+                                    ? `${r.guest?.name} (Guest)`
+                                    : r.participant?.name}
                               </option>
                             )
                           )}
@@ -1784,8 +1815,10 @@ Minimum Attendance Percentage
   )}
 </div>
 
-      
-
+      {cloning && <CloneEventModal event={cloning} onClose={() => setCloning(null)} onDone={() => load()} />}
+      {reporting && (
+        <EventReportModal eventId={reporting._id} eventName={reporting.name} onClose={() => setReporting(null)} onSaved={() => load()} />
+      )}
     </div>
   );
 }

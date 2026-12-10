@@ -63,6 +63,20 @@ const registrationSchema = new mongoose.Schema(
     // Set when the retention job has anonymised the guest's personal data.
     guestPurgedAt: { type: Date, default: null },
 
+    // ---- Team registration (see Subevent.team) ----
+    team: {
+      type: new mongoose.Schema(
+        {
+          name: { type: String, trim: true, maxlength: 80 },
+          // the leader's registration; the leader's own record points to itself
+          leaderRegistration: { type: mongoose.Schema.Types.ObjectId, ref: "Registration", index: true },
+          isLeader: { type: Boolean, default: false },
+        },
+        { _id: false }
+      ),
+      default: undefined,
+    },
+
     // ---- Waitlist / cancellation ----
     waitlistedAt: { type: Date, default: null },
     promotedAt: { type: Date, default: null },

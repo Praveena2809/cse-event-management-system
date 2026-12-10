@@ -9,6 +9,7 @@ import {
   openAttendance,
   scan,
   inDays,
+  daysFor,
 } from "./helpers.js";
 import { Event } from "../src/models/Event.js";
 import { Registration } from "../src/models/Registration.js";
@@ -106,7 +107,8 @@ test("editing an approved event logs the change and tells registrants", async ()
   );
   const r = await ctx.api("PUT", `/events/${eventId}`, {
     token: head.token,
-    body: { name: "Renamed Fest", subevents: JSON.stringify(subs) },
+    // the session moves to another day, so the event's days follow
+    body: { name: "Renamed Fest", ...daysFor(subs), subevents: JSON.stringify(subs) },
   });
   assert.equal(r.status, 200, JSON.stringify(r.data));
   assert.equal(r.data.event.status, "approved");

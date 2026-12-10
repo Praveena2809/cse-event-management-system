@@ -9,7 +9,8 @@ import { protect, requireRole } from "../middleware/authMiddleware.js";
 
 const router = express.Router();
 
-router.get("/users", protect, requireRole("admin"), listUsers);
+// HOD reads the list too (to correct student types)
+router.get("/users", protect, requireRole("admin", "hod"), listUsers);
 router.post("/users", protect, requireRole("admin"), createUser);
 router.patch("/users/:id/role", protect, requireRole("admin"), updateUserRole);
 router.delete("/users/:id", protect, requireRole("admin"), deleteUser);

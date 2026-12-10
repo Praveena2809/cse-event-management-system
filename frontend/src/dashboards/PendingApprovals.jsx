@@ -1,1015 +1,319 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import toast from "react-hot-toast";
 import { api } from "../services/api";
+import { eventDayList, fmtDate, sumAmounts as sum } from "../utils/format";
+import { Detail, Poster, SessionDetails } from "../components/ProposalParts";
+
+const DECISIONS = [
+  ["approved", "Approve"],
+  ["revision_requested", "Request revision"],
+  ["rejected", "Reject"],
+];
+
+function DecisionPicker({ name, value, reason, onDecision, onReason }) {
+  return (
+    <div className="mt-4 border-t border-line pt-3">
+      <div className="flex flex-wrap gap-5" role="radiogroup" aria-label="Decision">
+        {DECISIONS.map(([v, label]) => (
+          <label key={v} className="flex items-center gap-2 text-sm">
+            <input type="radio" name={name} checked={value === v} onChange={() => onDecision(v)} />
+            {label}
+          </label>
+        ))}
+      </div>
+      {(value === "revision_requested" || value === "rejected") && (
+        <textarea
+          rows={2}
+          placeholder={value === "rejected" ? "Reason for rejection" : "What should be changed?"}
+          value={reason || ""}
+          onChange={(e) => onReason(e.target.value)}
+          className="input mt-3 w-full"
+        />
+      )}
+    </div>
+  );
+}
 
 export default function PendingApprovals() {
-  // const [data, setData] = useState({
-  //   events: [],
-  //   subevents: [],
-  // });
-  const [data, setData] = useState({
-    proposals: [],
-    pendingSubevents: [],
-    cancellationRequests: [],
-  });
+  const [data, setData] = useState({ proposals: [], pendingSubevents: [], cancellationRequests: [] });
+  const [loading, setLoading] = useState(true);
+  const [decisions, setDecisions] = useState({}); // subevent id -> { action, reason }
+  const [feedback, setFeedback] = useState({}); // event id -> overall feedback
+  const [busy, setBusy] = useState("");
 
-  const [reason, setReason] =
-    useState({});
-    const [
-      standaloneReviews,
-      setStandaloneReviews,
-    ] = useState({});
-
-  const load = () =>
-    api.get("/events/hod/pending").then(({ data }) =>
-      setData({
-        proposals: data.proposals || [],
-        pendingSubevents: data.pendingSubevents || [],
-        cancellationRequests: data.cancellationRequests || [],
-      })
-    );
-
+  const load = useCallback(
+    () =>
+      api.get("/events/hod/pending").then(
+        ({ data: d }) => {
+          setData({
+            proposals: d.proposals || [],
+            pendingSubevents: d.pendingSubevents || [],
+            cancellationRequests: d.cancellationRequests || [],
+          });
+          setLoading(false);
+        },
+        (err) => {
+          toast.error(err?.response?.data?.message || "Could not load pending approvals");
+          setLoading(false);
+        }
+      ),
+    []
+  );
   useEffect(() => {
     load();
-  }, []);
+  }, [load]);
 
-  //
-  // NORMAL EVENT APPROVAL
-  //
+  const setDecision = (id, patch) => setDecisions((d) => ({ ...d, [id]: { ...(d[id] || {}), ...patch } }));
 
-
-
-  //
-  // SUBEVENT APPROVAL
-  //
-
-
-    const reviewStandaloneSubevent =
-  async (subevent) => {
-    const review =
-      standaloneReviews[
-        subevent._id
-      ];
-
-  
-
-      if (review.action === "approved") {
-        await api.post(
-          `/events/hod/subevents/${subevent._id}/approve`
-        );
-      }
-      else if (
-        review.action === "revision_requested"
-      ) {
-        await api.post(
-          `/events/hod/subevents/${subevent._id}/reject`,
-          {
-            reason: review.reason,
-            action: "revision_requested",
-          }
-        );
-      }
-      else if (
-        review.action === "rejected"
-      ) {
-        await api.post(
-          `/events/hod/subevents/${subevent._id}/reject`,
-          {
-            reason: review.reason,
-            action: "rejected",
-          }
-        );
-      }
-  };
-    const reviewProposal =
-  async (
-    eventId,
-    subevents
-  ) => {
+  const reviewProposal = async (eventId, subevents) => {
+    for (const s of subevents) {
+      const d = decisions[s._id];
+      if (!d?.action) return toast.error(`Choose a decision for "${s.name}"`);
+      if (d.action !== "approved" && !d.reason?.trim()) return toast.error(`Enter a reason for "${s.name}"`);
+    }
+    setBusy(eventId);
     try {
-      const payload = {
-        overallFeedback:
-          reason[
-            `event-${eventId}`
-          ] || "",
-
-        subevents:
-          subevents.map(
-            (s) => ({
-              subeventId:
-                s._id,
-
-                action:
-                reason[
-                  `decision-${s._id}`
-                ] ||
-                "revision_requested",
-
-              reason:
-                reason[
-                  s._id
-                ] || "",
-            })
-          ),
-      };
-      for (const s of subevents) {
-        const action =
-          reason[`decision-${s._id}`];
-      
-        if (
-          (action === "rejected" ||
-            action ===
-              "revision_requested") &&
-          !reason[s._id]
-        ) {
-          toast.error(
-            `Please enter a reason for ${s.name}`
-          );
-          return;
-        }
-      }
-      await api.put(
-        `/events/hod/events/${eventId}/review-proposal`,
-        payload
-      );
-
-      toast.success(
-        "Proposal reviewed"
-      );
-
-      load();
+      await api.put(`/events/hod/events/${eventId}/review-proposal`, {
+        overallFeedback: feedback[eventId] || "",
+        subevents: subevents.map((s) => ({
+          subeventId: s._id,
+          action: decisions[s._id].action,
+          reason: decisions[s._id].reason || "",
+        })),
+      });
+      toast.success("Proposal reviewed");
+      await load();
     } catch (err) {
-      toast.error(
-        err?.response?.data
-          ?.message ||
-          "Failed"
-      );
+      toast.error(err?.response?.data?.message || "Failed");
+    } finally {
+      setBusy("");
     }
   };
 
-  //
-  // NEW: CANCEL APPROVAL
-  //
+  const reviewAddedSession = async (s) => {
+    const d = decisions[s._id];
+    if (!d?.action) return toast.error("Choose approve, request revision or reject");
+    if (d.action !== "approved" && !d.reason?.trim()) return toast.error("Enter a reason");
+    setBusy(s._id);
+    try {
+      if (d.action === "approved") await api.post(`/events/hod/subevents/${s._id}/approve`);
+      else await api.post(`/events/hod/subevents/${s._id}/reject`, { reason: d.reason, action: d.action });
+      toast.success(d.action === "approved" ? "Sub-event approved" : "Review sent to the coordinator");
+      await load();
+    } catch (err) {
+      toast.error(err?.response?.data?.message || "Failed");
+    } finally {
+      setBusy("");
+    }
+  };
 
-  const approveCancel =
-    async (id) => {
-      try {
-        await api.patch(
-          `/events/hod/events/${id}/approve-cancel`
-        );
-
-        toast.success(
-          "Event cancelled"
-        );
-
-        load();
-      } catch (err) {
-        toast.error(
-          err?.response?.data
-            ?.message ||
-            "Failed"
-        );
-      }
-    };
-
-  //
-  // NEW: RESCHEDULE APPROVAL
-  //
-
+  const approveCancel = async (id) => {
+    setBusy(id);
+    try {
+      await api.patch(`/events/hod/events/${id}/approve-cancel`);
+      toast.success("Event cancelled");
+      await load();
+    } catch (err) {
+      toast.error(err?.response?.data?.message || "Failed");
+    } finally {
+      setBusy("");
+    }
+  };
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-8">
       <div className="flex items-center justify-between">
-        <h3 className="page-title">
-          Pending Approvals
-        </h3>
-
-        <button
-          onClick={load}
-          className="btn btn-ghost"
-        >
+        <h3 className="page-title">Pending Approvals</h3>
+        <button type="button" onClick={load} className="btn btn-ghost">
           Refresh
         </button>
       </div>
 
-      {/* MAIN EVENTS */}
+      {/* EVENT PROPOSALS */}
+      <section className="space-y-4" aria-labelledby="pa-proposals">
+        <h4 id="pa-proposals" className="font-semibold text-fg">
+          Event proposals <span className="font-mono text-sm text-muted">({data.proposals.length})</span>
+        </h4>
+        {loading ? (
+          <p className="text-sm text-muted">Loading…</p>
+        ) : !data.proposals.length ? (
+          <p className="text-sm text-muted">No pending proposals.</p>
+        ) : (
+          data.proposals.map(({ event, subevents = [] }) => {
+            const days = eventDayList(event);
+            const proposer = event.createdBy;
+            return (
+              <article key={event._id} className="rounded-xl border border-line bg-surface p-5">
+                <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_320px]">
+                  <div className="min-w-0">
+                    <h2 className="text-2xl">{event.name}</h2>
+                    <p className="mt-2 whitespace-pre-line text-muted">{event.description}</p>
 
-     {/* EVENT PROPOSALS */}
+                    <div className="mt-4 grid gap-x-6 gap-y-1.5 text-sm md:grid-cols-2">
+                      <Detail label={days.length > 1 ? `Days (${days.length})` : "Day"}>{days.map(fmtDate).join(", ") || "—"}</Detail>
+                      <Detail label="Sub-events">
+                        {subevents.length}
+                        {event.numberOfSubevents && event.numberOfSubevents !== subevents.length ? ` (proposal said ${event.numberOfSubevents})` : ""}
+                      </Detail>
+                      <Detail label="Budget">₹{Number(event.budgetEstimate || 0).toLocaleString("en-IN")}</Detail>
+                      <Detail label="Total capacity">{sum(subevents, "maxParticipants") || "No limit"}</Detail>
+                      <Detail label="Total prize pool">₹{sum(subevents, "prizePool").toLocaleString("en-IN")}</Detail>
+                      <Detail label="Proposed by">
+                        {proposer?.name || "—"}
+                        {proposer?.role && (
+                          <span className="badge badge-accent ml-2">{proposer.role === "faculty" ? "Faculty" : "Student coordinator"}</span>
+                        )}
+                      </Detail>
+                      <Detail label="Contact">{[proposer?.email, proposer?.phone].filter(Boolean).join(" · ") || "—"}</Detail>
+                    </div>
 
-<div className="space-y-3">
-  <p className="font-semibold text-fg">
-    Event Proposals
-  </p>
+                    {event.advisorReview?.status === "endorsed" && (
+                      <p className="mt-3">
+                        <span className="badge badge-success">
+                          Endorsed by {event.facultyAdvisor?.name || event.advisorReview.by?.name || "faculty advisor"}
+                        </span>
+                        {event.advisorReview.remarks && <span className="meta ml-2">“{event.advisorReview.remarks}”</span>}
+                      </p>
+                    )}
+                    {event.clonedFrom && <p className="meta mt-2">Copied from an earlier event</p>}
 
-  {(
-  data.proposals || []
-).map(    (proposal) => (
-      <div
-        key={proposal.event._id}
-        className="rounded-xl border border-line bg-surface p-5"
-      >
-        {/* EVENT DETAILS
+                    {event.miscNotesForHod && (
+                      <div className="mt-4">
+                        <p className="font-semibold">Notes for HOD</p>
+                        <p className="whitespace-pre-line text-sm text-muted">{event.miscNotesForHod}</p>
+                      </div>
+                    )}
 
-        <div className="mb-4">
-          <p className="text-lg font-bold">
-            {proposal.event.name}
-          </p>
-
-          <p className="text-sm text-muted">
-            {proposal.event.description}
-          </p>
-
-          <p className="mt-1 text-xs text-muted">
-            Created by:{" "}
-            {
-              proposal.event
-                .createdBy?.name
-            }{" "}
-            (
-            {
-              proposal.event
-                .createdBy?.email
-            }
-            )
-          </p>
-        </div> */}
-{/* EVENT DETAILS */}
-{proposal.event.posterUrl ? (
-  <img
-  src={`http://localhost:8000${proposal.event.posterUrl}`}
-    alt={proposal.event.name}
-    className="mb-4 h-64 w-full rounded-lg object-cover"
-  />
-) : (
-  <div className="mb-4 flex h-64 items-center justify-center rounded-lg border-2 border-dashed border-line-strong">
-    No Event Poster Uploaded
-  </div>
-)}
-<div className="mb-4 rounded-lg bg-surface-2 p-4">
-  <h3 className="text-lg">
-    Proposal Package Summary
-  </h3>
-
-  <p>
-    Total Subevents:
-    {" "}
-    {proposal.subevents?.length || 0}
-  </p>
-
-  <p>
-    Expected Participants:
-    {" "}
-    {proposal.subevents?.reduce(
-      (sum, s) =>
-        sum +
-        (s.maxParticipants || 0),
-      0
-    )}
-  </p>
-
-  <p>
-    Proposed by:
-    {" "}
-    {proposal.event.createdBy?.name}
-    {proposal.event.createdBy?.role && (
-      <span className="badge badge-accent ml-2">
-        {proposal.event.createdBy.role === "faculty"
-          ? "Faculty"
-          : "Student coordinator"}
-      </span>
-    )}
-  </p>
-</div>
-<div className="mb-6 rounded-lg border border-line p-4">
-  <h2 className="text-2xl">
-    {proposal.event.name}
-  </h2>
-
-  <p className="mt-2 text-muted">
-    {proposal.event.description}
-  </p>
-
-  <div className="mt-4 grid gap-2 md:grid-cols-2 text-sm text-muted">
-  <p>
-  <strong>Total Capacity:</strong>{" "}
-  {proposal.subevents?.reduce(
-    (sum, s) =>
-      sum + (s.maxParticipants || 0),
-    0
-  )}
-</p>
-
-<p>
-  <strong>Total Prize Pool:</strong>{" "}
-  ₹
-  {proposal.subevents?.reduce(
-    (sum, s) =>
-      sum +
-      Number(s.prizePool || 0),
-    0
-  )}
-</p>
-<p className="mt-2 text-sm text-muted">
-  Phone: {
-    proposal.event.createdBy?.phone
-  }
-</p>
-
-    <p>
-      <strong>
-        Date:
-      </strong>{" "}
-      {new Date(
-        proposal.event.date
-      ).toLocaleDateString()}
-    </p>
-
-    <p>
-      <strong>
-        Budget:
-      </strong>{" "}
-      ₹
-      {
-        proposal.event
-          .budgetEstimate
-      }
-    </p>
-
-    <p>
-      <strong>
-        Number of Subevents:
-      </strong>{" "}
-      {
-        proposal.event
-          .numberOfSubevents
-      }
-    </p>
-  </div>
-
-  <div className="mt-4">
-    <p className="font-semibold">
-      Notes for HOD
-    </p>
-
-    <p className="text-sm text-muted">
-      {
-        proposal.event
-          .miscNotesForHod
-      }
-    </p>
-  </div>
-
-  <div className="mt-4 text-sm text-muted">
-    Coordinator:
-    {" "}
-    {
-      proposal.event
-        .createdBy?.name
-    }
-    {" "}
-    (
-    {
-      proposal.event
-        .createdBy?.email
-    }
-    )
-  </div>
-  <div className="mt-4 rounded-lg bg-accent-soft p-3">
-  <p className="font-semibold">
-    Approval Checklist
-  </p>
-
-  <ul className="mt-2 list-disc pl-5 text-sm">
-    <li>
-      Event poster uploaded:
-      {" "}
-      {proposal.event.posterUrl
-        ? "✅"
-        : "❌"}
-    </li>
-
-    <li>
-      All subevents have venues:
-      {" "}
-      {proposal.subevents?.every(
-        (s) => s.venue
-      )
-        ? "✅"
-        : "❌"}
-    </li>
-
-    <li>
-      All subevents have managers:
-      {" "}
-      {proposal.subevents?.every(
-        (s) => s.eventManager
-      )
-        ? "✅"
-        : "❌"}
-    </li>
-  </ul>
-</div>
-</div>
-<div className="space-y-3">
-  <p className="font-semibold text-fg">
-    Cancellation Requests
-  </p>
-
-  {(data.cancellationRequests || []).map((event) => (
-    <div
-      key={event._id}
-      className="rounded-xl border border-danger/40 bg-surface p-5"
-    >
-      <h3 className="text-xl">
-        {event.name}
-      </h3>
-
-      <p className="mt-2">
-        <strong>Coordinator:</strong>{" "}
-        {event.createdBy?.name}
-      </p>
-
-      <p className="mt-2">
-        <strong>Reason:</strong>{" "}
-        {event.cancelReason}
-      </p>
-
-      <div className="mt-4 flex gap-3">
-        <button
-          onClick={() => approveCancel(event._id)}
-          className="btn btn-danger"
-        >
-          Approve Cancellation
-        </button>
-      </div>
-    </div>
-  ))}
-
-  {!data.cancellationRequests?.length && (
-    <p>No cancellation requests.</p>
-  )}
-</div>
-        {/* SUBEVENTS */}
-
-        <div className="space-y-4">
-        {(
-  proposal.subevents || []
-).map(
-            (s) => (
-              <div
-                key={s._id}
-                className="rounded-lg border border-line p-4"
-              >
-                {/* <p className="font-semibold">
-                  {s.name}
-                </p>
-
-                <p className="text-sm text-muted">
-                  {
-                    s.description
-                  }
-                </p>
-
-                <div className="mt-2 text-sm text-muted">
-                  Venue:{" "}
-                  {s.venue?.name ||
-                    "N/A"}
-                </div> */}
-    
- {s.posterUrl ? (
-  <img
-  src={`http://localhost:8000${s.posterUrl}`}
-    alt={s.name}
-    className="mb-3 h-48 w-full rounded-lg object-cover"
-  />
-) : (
-  <div className="mb-3 flex h-48 items-center justify-center rounded-lg border-2 border-dashed border-line-strong">
-    No Subevent Poster Uploaded
-  </div>
-)}
-                <div className="flex items-center justify-between">
-  <h4 className="text-lg font-bold">
-    {s.name}
-  </h4>
-
-  <span className="badge badge-warn">
-    Pending Review
-  </span>
-</div>
-
-<p className="mt-1 text-sm text-muted">
-  {s.description}
-</p>
-
-<div className="mt-4 grid gap-2 md:grid-cols-2 text-sm">
-  <p>
-    <strong>
-      Type:
-    </strong>{" "}
-    {s.type}
-  </p>
-
-  <p>
-    <strong>
-      Venue:
-    </strong>{" "}
-    {s.venue?.name ||
-      "Not selected"}
-  </p>
-
-  <p>
-    <strong>
-      Start Time:
-    </strong>{" "}
-    {s.startAt
-      ? new Date(
-          s.startAt
-        ).toLocaleString()
-      : "N/A"}
-  </p>
-
-  <p>
-    <strong>
-      End Time:
-    </strong>{" "}
-    {s.endAt
-      ? new Date(
-          s.endAt
-        ).toLocaleString()
-      : "N/A"}
-  </p>
-
-  <p>
-    <strong>
-      Eligibility:
-    </strong>{" "}
-    {Array.isArray(s.eligibility)
-  ? s.eligibility.join(", ")
-  : s.eligibility || "N/A"}
-  </p>
-
-  <p>
-    <strong>
-      Max Participants:
-    </strong>{" "}
-    {
-      s.maxParticipants
-    }
-  </p>
-
-  <p>
-    <strong>
-      Entry Fee:
-    </strong>{" "}
-    ₹{s.entryFee}
-  </p>
-
-  <p>
-    <strong>
-      Event Manager:
-    </strong>{" "}
-    {
-      s.eventManager
-    }
-  </p>
-
-  <p>
-    <strong>
-      Manager Phone:
-    </strong>{" "}
-    {
-      s.managerPhone
-    }
-  </p>
-
-  <p>
-    <strong>
-      Prize Pool:
-    </strong>{" "}
-    {s.prizePool ||
-      "N/A"}
-  </p>
-  <div className="rounded-lg border border-line p-3">
-  <p className="font-semibold">
-    Attendance & Certificate
-  </p>
-
-  <p>
-    Sessions:
-    {" "}
-    {s.totalSessions || 1}
-  </p>
-
-  <p>
-    Rule:
-    {" "}
-    {s.certificateSettings?.mode ===
-    "attendance_percentage"
-      ? `Minimum ${s.certificateSettings?.minimumPercentage}% attendance required`
-      : "At least one attendance required"}
-  </p>
-</div>
-</div>
-
-                {/* APPROVE / REVISION */}
-
-                <div className="mt-4 flex gap-5">
-                  <label className="flex items-center gap-2">
-                    <input
-                      type="radio"
-                      name={`decision-${s._id}`}
-                      checked={
-                        reason[
-                          `decision-${s._id}`
-                        ] ===
-                        "approved"
-                      }
-                      onChange={() =>
-                        setReason(
-                          (
-                            r
-                          ) => ({
-                            ...r,
-                            [
-                              `decision-${s._id}`
-                            ]:
-                              "approved",
-                          })
-                        )
-                      }
-                    />
-
-                    Approve
-                  </label>
-
-                  <label className="flex items-center gap-2">
-                    <input
-                      type="radio"
-                      name={`decision-${s._id}`}
-                      checked={
-                        reason[
-                          `decision-${s._id}`
-                        ] ===
-                        "revision_requested"
-                      }
-                      onChange={() =>
-                        setReason(
-                          (
-                            r
-                          ) => ({
-                            ...r,
-                            [
-                              `decision-${s._id}`
-                            ]:
-                              "revision_requested",
-                          })
-                        )
-                      }
-                    />
-
-                    Request
-                    Revision
-                  </label>
+                    <div className="mt-4 rounded-lg bg-accent-soft p-3">
+                      <p className="font-semibold">Approval checklist</p>
+                      <ul className="mt-2 list-disc pl-5 text-sm">
+                        <li>Event poster uploaded: {event.posterUrl ? "✅" : "❌"}</li>
+                        <li>All sub-events have venues: {subevents.length && subevents.every((s) => s.venue) ? "✅" : "❌"}</li>
+                        <li>All sub-events have managers: {subevents.length && subevents.every((s) => s.eventManager) ? "✅" : "❌"}</li>
+                      </ul>
+                    </div>
+                  </div>
+                  <Poster url={event.posterUrl} alt={`${event.name} poster`} label="Event poster" tall />
                 </div>
-                <label className="flex items-center gap-2">
-  <input
-    type="radio"
-    name={`decision-${s._id}`}
-    checked={
-      reason[`decision-${s._id}`] ===
-      "rejected"
-    }
-    onChange={() =>
-      setReason((r) => ({
-        ...r,
-        [`decision-${s._id}`]:
-          "rejected",
-      }))
-    }
-  />
 
-  Reject
-</label>
-                {(
-  reason[`decision-${s._id}`] ===
-    "revision_requested" ||
-  reason[`decision-${s._id}`] ===
-    "rejected"
-) && (
-                  <textarea
-                    placeholder="Reason for revision"
-                    value={
-                      reason[
-                        s._id
-                      ] || ""
-                    }
-                    onChange={(
-                      e
-                    ) =>
-                      setReason(
-                        (
-                          r
-                        ) => ({
-                          ...r,
-                          [s._id]:
-                            e.target
-                              .value,
-                        })
-                      )
-                    }
-                    className="input mt-3 w-full"
-                  />
-                )}
-              </div>
-             
-            )
-          )}
-        </div>
+                <div className="mt-6 space-y-4">
+                  <p className="eyebrow">Sub-events to review</p>
+                  {!subevents.length && <p className="text-sm text-muted">This proposal has no sub-events.</p>}
+                  {subevents.map((s, i) => (
+                    <div key={s._id} className="rounded-lg border border-line p-4">
+                      <div className="grid gap-4 md:grid-cols-[minmax(0,1fr)_220px]">
+                        <div className="min-w-0">
+                          <div className="flex flex-wrap items-center justify-between gap-2">
+                            <h5 className="text-lg font-bold">
+                              <span className="meta mr-2">{i + 1}.</span>
+                              {s.name}
+                            </h5>
+                            <span className="badge badge-warn">{s.status === "revision_requested" ? "Revision requested" : "Pending review"}</span>
+                          </div>
+                          <p className="mt-1 whitespace-pre-line text-sm text-muted">{s.description}</p>
+                          <div className="mt-3">
+                            <SessionDetails s={s} />
+                          </div>
+                        </div>
+                        <Poster url={s.posterUrl} alt={`${s.name} poster`} label="Sub-event poster" />
+                      </div>
+                      <DecisionPicker
+                        name={`decision-${s._id}`}
+                        value={decisions[s._id]?.action}
+                        reason={decisions[s._id]?.reason}
+                        onDecision={(action) => setDecision(s._id, { action })}
+                        onReason={(reason) => setDecision(s._id, { reason })}
+                      />
+                    </div>
+                  ))}
+                </div>
 
-        {/* OVERALL FEEDBACK */}
-
-        <textarea
-          placeholder="Overall feedback to coordinator"
-          value={
-            reason[
-              `event-${proposal.event._id}`
-            ] || ""
-          }
-          onChange={(
-            e
-          ) =>
-            setReason(
-              (r) => ({
-                ...r,
-                [
-                  `event-${proposal.event._id}`
-                ]:
-                  e.target
-                    .value,
-              })
-            )
-          }
-          className="input mt-4 w-full"
-        />
-
-        <button
-          onClick={() =>
-            reviewProposal(
-              proposal.event
-                ._id,
-              proposal.subevents
-            )
-          }
-          className="btn btn-primary mt-4"
-        >
-          Submit Review
-        </button>
-      </div>
-    )
-  )}
-
-  {!data.proposals
-    .length && (
-    <p className="text-sm text-muted">
-      No pending
-      proposals.
-    </p>
-  )}
-</div>
-      {/* SUBEVENTS */}
-
-      <div className="space-y-3">
-        <p className="font-semibold text-fg">
-          Subevents
-        </p>
-
-        {(
-  data.pendingSubevents ||
-  []
-).map(          (s) => (
-            <div
-              key={s._id}
-              className="rounded-xl border border-line bg-surface p-4"
-            >
-   {s.posterUrl ? (
-  <img
-  src={`http://localhost:8000${s.posterUrl}`}
-    alt={s.name}
-    className="mb-3 h-48 w-full rounded-lg object-cover"
-  />
-) : (
-  <div className="mb-3 flex h-48 items-center justify-center rounded-lg border-2 border-dashed border-line-strong">
-    No Subevent Poster Uploaded
-  </div>
-)}
-                <div className="flex items-center justify-between">
-  <h4 className="text-lg font-bold">
-    {s.name}
-  </h4>
-
-  <span className="badge badge-warn">
-    Pending Review
-  </span>
-</div>
-
-<p className="mt-1 text-sm text-muted">
-  {s.description}
-</p>
-
-<div className="mt-4 grid gap-2 md:grid-cols-2 text-sm">
-  <p>
-    <strong>
-      Type:
-    </strong>{" "}
-    {s.type}
-  </p>
-
-  <p>
-    <strong>
-      Venue:
-    </strong>{" "}
-    {s.venue?.name ||
-      "Not selected"}
-  </p>
-
-  <p>
-    <strong>
-      Start Time:
-    </strong>{" "}
-    {s.startAt
-      ? new Date(
-          s.startAt
-        ).toLocaleString()
-      : "N/A"}
-  </p>
-
-  <p>
-    <strong>
-      End Time:
-    </strong>{" "}
-    {s.endAt
-      ? new Date(
-          s.endAt
-        ).toLocaleString()
-      : "N/A"}
-  </p>
-
-  <p>
-    <strong>
-      Eligibility:
-    </strong>{" "}
-    {Array.isArray(s.eligibility)
-  ? s.eligibility.join(", ")
-  : s.eligibility || "N/A"}
-  </p>
-
-  <p>
-    <strong>
-      Max Participants:
-    </strong>{" "}
-    {
-      s.maxParticipants
-    }
-  </p>
-
-  <p>
-    <strong>
-      Entry Fee:
-    </strong>{" "}
-    ₹{s.entryFee}
-  </p>
-
-  <p>
-    <strong>
-      Event Manager:
-    </strong>{" "}
-    {
-      s.eventManager
-    }
-  </p>
-
-  <p>
-    <strong>
-      Manager Phone:
-    </strong>{" "}
-    {
-      s.managerPhone
-    }
-  </p>
-
-  <p>
-    <strong>
-      Prize Pool:
-    </strong>{" "}
-    {s.prizePool ||
-      "N/A"}
-  </p>
-  <div className="rounded-lg border border-line p-3">
-  <p className="font-semibold">
-    Attendance & Certificate
-  </p>
-
-  <p>
-    Sessions:
-    {" "}
-    {s.totalSessions || 1}
-  </p>
-
-  <p>
-    Rule:
-    {" "}
-    {s.certificateSettings?.mode ===
-    "attendance_percentage"
-      ? `Minimum ${s.certificateSettings?.minimumPercentage}% attendance required`
-      : "At least one attendance required"}
-  </p>
-</div>
-<div className="mt-4 flex gap-5">
-  <label className="flex items-center gap-2">
-    <input
-      type="radio"
-      name={`standalone-${s._id}`}
-      onChange={() =>
-        setStandaloneReviews((prev) => ({
-          ...prev,
-          [s._id]: {
-            ...(prev[s._id] || {}),
-            action: "approved",
-          },
-        }))
-      }
-    />
-    Approve
-  </label>
-
-  <label className="flex items-center gap-2">
-    <input
-      type="radio"
-      name={`standalone-${s._id}`}
-      onChange={() =>
-        setStandaloneReviews((prev) => ({
-          ...prev,
-          [s._id]: {
-            ...(prev[s._id] || {}),
-            action: "revision_requested",
-          },
-        }))
-      }
-    />
-    Request Revision
-  </label>
-
-  <label className="flex items-center gap-2">
-    <input
-      type="radio"
-      name={`standalone-${s._id}`}
-      onChange={() =>
-        setStandaloneReviews((prev) => ({
-          ...prev,
-          [s._id]: {
-            ...(prev[s._id] || {}),
-            action: "rejected",
-          },
-        }))
-      }
-    />
-    Reject
-  </label>
-</div>
-
-<textarea
-  rows={3}
-  placeholder="Revision / rejection reason"
-  className="input mt-3 w-full"
-  value={
-    standaloneReviews?.[s._id]?.reason || ""
-  }
-  onChange={(e) =>
-    setStandaloneReviews((prev) => ({
-      ...prev,
-      [s._id]: {
-        ...(prev[s._id] || {}),
-        reason: e.target.value,
-      },
-    }))
-  }
-/>
-
-<button
-  onClick={() =>
-    reviewStandaloneSubevent(s)
-  }
-  className="btn btn-primary mt-3"
->
-  Submit Review
-</button>
-</div>
-
-            </div>
-            
-          )
+                <textarea
+                  placeholder="Overall feedback to the coordinator (optional)"
+                  value={feedback[event._id] || ""}
+                  onChange={(e) => setFeedback((f) => ({ ...f, [event._id]: e.target.value }))}
+                  className="input mt-4 w-full"
+                />
+                <button
+                  type="button"
+                  onClick={() => reviewProposal(event._id, subevents)}
+                  className="btn btn-primary mt-4"
+                  disabled={busy === event._id || !subevents.length}
+                >
+                  {busy === event._id ? "Submitting…" : "Submit review"}
+                </button>
+              </article>
+            );
+          })
         )}
-      </div>
+      </section>
+
+      {/* CANCELLATION REQUESTS */}
+      <section className="space-y-3" aria-labelledby="pa-cancel">
+        <h4 id="pa-cancel" className="font-semibold text-fg">
+          Cancellation requests <span className="font-mono text-sm text-muted">({data.cancellationRequests.length})</span>
+        </h4>
+        {!data.cancellationRequests.length ? (
+          <p className="text-sm text-muted">No cancellation requests.</p>
+        ) : (
+          data.cancellationRequests.map((event) => (
+            <div key={event._id} className="rounded-xl border border-danger/40 bg-surface p-5">
+              <h3 className="text-xl">{event.name}</h3>
+              <p className="mt-2 text-sm">
+                <span className="text-muted">Coordinator:</span> {event.createdBy?.name}
+              </p>
+              <p className="mt-1 text-sm">
+                <span className="text-muted">Reason:</span> {event.cancelReason || "—"}
+              </p>
+              <button type="button" onClick={() => approveCancel(event._id)} className="btn btn-danger mt-4" disabled={busy === event._id}>
+                Approve cancellation
+              </button>
+            </div>
+          ))
+        )}
+      </section>
+
+      {/* SUB-EVENTS ADDED TO RUNNING EVENTS */}
+      <section className="space-y-3" aria-labelledby="pa-added">
+        <h4 id="pa-added" className="font-semibold text-fg">
+          Sub-events added to approved events <span className="font-mono text-sm text-muted">({data.pendingSubevents.length})</span>
+        </h4>
+        {!data.pendingSubevents.length ? (
+          <p className="text-sm text-muted">No added sub-events waiting.</p>
+        ) : (
+          data.pendingSubevents.map((s) => (
+            <div key={s._id} className="rounded-xl border border-line bg-surface p-4">
+              <div className="grid gap-4 md:grid-cols-[minmax(0,1fr)_220px]">
+                <div className="min-w-0">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <h5 className="text-lg font-bold">{s.name}</h5>
+                    <span className="badge badge-warn">Pending review</span>
+                  </div>
+                  <p className="meta mt-1">
+                    Part of {s.event?.name || "an event"}
+                    {s.createdBy?.name ? ` · added by ${s.createdBy.name}` : ""}
+                  </p>
+                  <p className="mt-2 whitespace-pre-line text-sm text-muted">{s.description}</p>
+                  <div className="mt-3">
+                    <SessionDetails s={s} />
+                  </div>
+                </div>
+                <Poster url={s.posterUrl} alt={`${s.name} poster`} label="Sub-event poster" />
+              </div>
+              <DecisionPicker
+                name={`standalone-${s._id}`}
+                value={decisions[s._id]?.action}
+                reason={decisions[s._id]?.reason}
+                onDecision={(action) => setDecision(s._id, { action })}
+                onReason={(reason) => setDecision(s._id, { reason })}
+              />
+              <button type="button" onClick={() => reviewAddedSession(s)} className="btn btn-primary mt-3" disabled={busy === s._id}>
+                {busy === s._id ? "Submitting…" : "Submit review"}
+              </button>
+            </div>
+          ))
+        )}
+      </section>
     </div>
   );
 }

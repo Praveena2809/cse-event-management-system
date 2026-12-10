@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import toast from "react-hot-toast";
 import { ArrowPathIcon, MagnifyingGlassIcon } from "@heroicons/react/24/outline";
 import { api } from "../services/api";
+import { assetUrl } from "../utils/media";
 import { useAuth } from "../context/AuthContext";
 import PageHeader from "../components/ui/PageHeader";
 import Modal from "../components/ui/Modal";
@@ -12,7 +13,7 @@ import { SkeletonList } from "../components/ui/Skeleton";
 import { Pagination, SortHeader } from "../components/ui/DataTableControls";
 import { confirmDialog } from "../utils/confirm";
 import { sortRows } from "../utils/table";
-import { fmtDate, fmtDateTime } from "../utils/format";
+import { fmtDate, fmtDateTime, fmtEventDays } from "../utils/format";
 
 const PHASES = [
   ["all", "All"],
@@ -229,6 +230,37 @@ function ChangeLogTab({ log }) {
   );
 }
 
+function ReportTab({ report }) {
+  if (!report?.submittedAt) return <p className="text-sm text-muted">The event team has not filed a post-event report yet.</p>;
+  return (
+    <div className="space-y-4">
+      <p className="meta">Filed {fmtDate(report.submittedAt)}</p>
+      {[
+        ["summary", "Summary"],
+        ["highlights", "Highlights"],
+        ["outcomes", "Outcomes"],
+        ["challenges", "Challenges"],
+      ]
+        .filter(([k]) => report[k])
+        .map(([k, label]) => (
+          <div key={k}>
+            <p className="eyebrow mb-1">{label}</p>
+            <p className="whitespace-pre-line text-sm text-fg-2">{report[k]}</p>
+          </div>
+        ))}
+      {report.photos?.length > 0 && (
+        <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+          {report.photos.map((ph) => (
+            <a key={ph.url} href={assetUrl(ph.url)} target="_blank" rel="noreferrer">
+              <img src={assetUrl(ph.url)} alt="" className="aspect-square w-full border border-line object-cover" />
+            </a>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
 // `event` comes from the page's list, so it refreshes (team, change log) after a save
 function EventModal({ event, onClose, onChanged }) {
   const [openSub, setOpenSub] = useState(null);
@@ -237,6 +269,7 @@ function EventModal({ event, onClose, onChanged }) {
     ["overview", "Overview"],
     ...(event.deletedAt ? [] : [["team", `Team ${1 + (event.coCoordinators?.length || 0)}`]]),
     ["log", `Change log${event.changeLog?.length ? ` ${event.changeLog.length}` : ""}`],
+    ["report", event.report?.submittedAt ? "Report ✓" : "Report"],
   ];
   return (
     <Modal open onClose={onClose} size="lg" title={`event // ${event.name}`}>
@@ -252,13 +285,14 @@ function EventModal({ event, onClose, onChanged }) {
           <TeamTab key={(event.coCoordinators || []).map((c) => c._id).join()} event={event} onSaved={onChanged} />
         )}
         {tab === "log" && <ChangeLogTab log={event.changeLog} />}
+        {tab === "report" && <ReportTab report={event.report} />}
         {tab === "overview" && (
           <div className="space-y-5">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
             <p className="font-pixel text-[22px] tracking-[0.08em]">{event.name}</p>
             <p className="mt-1 text-sm text-muted">
-              {fmtDate(event.date)} · organised by {event.createdBy?.name || "—"}
+              {fmtEventDays(event)} · organised by {event.createdBy?.name || "—"}
             </p>
           </div>
           {event.deletedAt ? <span className="badge badge-danger">Deleted</span> : <StatusBadge status={event.phase} />}

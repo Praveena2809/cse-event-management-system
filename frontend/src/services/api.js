@@ -1,4 +1,5 @@
 import axios from "axios";
+import { getToken } from "./token";
 
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || "http://localhost:8000";
 
@@ -7,7 +8,7 @@ export const api = axios.create({
 });
 
 api.interceptors.request.use((config) => {
-  const token = localStorage.getItem("token");
+  const token = getToken();
   if (token) config.headers.Authorization = `Bearer ${token}`;
   return config;
 });
@@ -36,4 +37,22 @@ export const saveBlob = (blob, filename) => {
   a.click();
   a.remove();
   URL.revokeObjectURL(url);
+};
+
+/**
+ * Opens a file that needs the login token (a plain link cannot send it):
+ * fetched as a blob, then shown in a new tab (downloaded if pop-ups are blocked).
+ */
+export const openProtectedFile = async (path, filename = "file") => {
+  const tab = window.open("", "_blank");
+  try {
+    const res = await api.get(path, { responseType: "blob" });
+    const url = URL.createObjectURL(res.data);
+    if (tab) tab.location.href = url;
+    else saveBlob(res.data, filename);
+    setTimeout(() => URL.revokeObjectURL(url), 60000);
+  } catch (err) {
+    if (tab) tab.close();
+    throw err;
+  }
 };

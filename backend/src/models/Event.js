@@ -165,6 +165,17 @@ const eventSchema = new mongoose.Schema(
       required: true,
     },
 
+    // the exact days the event runs on (first one is also `date`); older
+    // events have none and run on `date` alone
+    numberOfDays: {
+      type: Number,
+      default: null,
+    },
+    eventDays: {
+      type: [Date],
+      default: undefined,
+    },
+
     // NEW: time field for rescheduling
     time: {
       type: String,
@@ -387,6 +398,52 @@ const eventSchema = new mongoose.Schema(
       type: mongoose.Schema.Types.ObjectId,
       ref: "CertificateTemplate",
       default: null,
+    },
+
+    // Optional faculty advisor. When set, the proposal is endorsed by the
+    // advisor before it reaches the HOD (advisorReview.status "pending"
+    // keeps it out of the HOD queue).
+    facultyAdvisor: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "User",
+      default: null,
+      index: true,
+    },
+    advisorReview: {
+      status: {
+        type: String,
+        enum: ["none", "pending", "endorsed", "changes_requested"],
+        default: "none",
+      },
+      remarks: { type: String, trim: true, maxlength: 1000, default: "" },
+      by: { type: mongoose.Schema.Types.ObjectId, ref: "User", default: null },
+      at: { type: Date, default: null },
+    },
+
+    // times the HOD (or advisor) sent the proposal back for changes
+    revisionCount: { type: Number, default: 0 },
+
+    // set when created with "clone event"
+    clonedFrom: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "Event",
+      default: null,
+    },
+
+    // Post-event report, filed by the event team after the event.
+    // An event with a report is "completed".
+    report: {
+      summary: { type: String, trim: true, maxlength: 4000, default: "" },
+      highlights: { type: String, trim: true, maxlength: 2000, default: "" },
+      outcomes: { type: String, trim: true, maxlength: 2000, default: "" },
+      challenges: { type: String, trim: true, maxlength: 2000, default: "" },
+      photos: {
+        type: [{ _id: false, url: String, caption: { type: String, maxlength: 150 } }],
+        default: [],
+      },
+      submittedAt: { type: Date, default: null },
+      submittedBy: { type: mongoose.Schema.Types.ObjectId, ref: "User", default: null },
+      updatedAt: { type: Date, default: null },
     },
 
     // Soft deletion (head coordinator / HOD / admin). The event and its

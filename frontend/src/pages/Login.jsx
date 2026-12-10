@@ -367,8 +367,12 @@ export default function Login() {
         navigate("/");
       }
     } catch (err) {
-      console.error(err);
-
+      // not verified yet: go and enter the emailed code
+      if (err?.response?.data?.code === "EMAIL_NOT_VERIFIED") {
+        toast(err.response.data.message, { icon: "✉️" });
+        navigate(`/verify-email?email=${encodeURIComponent(err.response.data.email || email)}`);
+        return;
+      }
       toast.error(err?.response?.data?.message || "Invalid credentials");
     } finally {
       setLoading(false);

@@ -463,7 +463,10 @@
 import mongoose from "mongoose";
 import bcrypt from "bcryptjs";
 
-export const STUDENT_YEARS = ["1", "2", "3", "4"];
+// "other": PG (M.E. / M.Tech / MCA), M.Sc students and research scholars.
+// They are never promoted by the academic-year rollover.
+export const YEAR_OTHER = "other";
+export const STUDENT_YEARS = ["1", "2", "3", "4", YEAR_OTHER];
 
 /**
  * Who a student is, chosen at sign-up (only the HOD / admin can change it):
@@ -531,8 +534,8 @@ const userSchema = new mongoose.Schema(
       type: String,
     },
 
-    // "1".."4" while studying; "passed_out" once the student completes 4th
-    // year. Promoted automatically at the end of each academic year — see
+    // "1".."4" while studying; "other" for PG / M.Sc / research scholars;
+    // "passed_out" once the student completes 4th year. Promoted automatically at the end of each academic year — see
     // utils/academicYear.js and models/AcademicCalendar.js.
     year: {
       type: String,
@@ -595,6 +598,22 @@ const userSchema = new mongoose.Schema(
     },
 
     emailVerificationExpires: {
+      type: Date,
+    },
+
+    // one-time code emailed at sign-up (only a hash is kept)
+    emailOtpHash: {
+      type: String,
+      select: false,
+    },
+    emailOtpExpires: {
+      type: Date,
+    },
+    emailOtpAttempts: {
+      type: Number,
+      default: 0,
+    },
+    emailOtpSentAt: {
       type: Date,
     },
 

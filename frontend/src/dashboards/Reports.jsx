@@ -7,24 +7,7 @@ import Panel from "../components/ui/Panel";
 import Stat from "../components/ui/Stat";
 import EmptyState from "../components/ui/EmptyState";
 import { SkeletonList } from "../components/ui/Skeleton";
-
-const ymd = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
-
-// Odd semester Jul–Dec, even semester Jan–Jun (Anna University pattern)
-const presetsFor = (now) => {
-  const y = now.getFullYear();
-  const odd = now.getMonth() >= 6;
-  return [
-    odd
-      ? ["This semester (odd)", `${y}-07-01`, `${y}-12-31`]
-      : ["This semester (even)", `${y}-01-01`, `${y}-06-30`],
-    odd
-      ? ["Last semester (even)", `${y}-01-01`, `${y}-06-30`]
-      : ["Last semester (odd)", `${y - 1}-07-01`, `${y - 1}-12-31`],
-    odd ? ["Academic year", `${y}-07-01`, `${y + 1}-06-30`] : ["Academic year", `${y - 1}-07-01`, `${y}-06-30`],
-    ["Last 30 days", ymd(new Date(+now - 30 * 86400000)), ymd(now)],
-  ];
-};
+import { periodPresets as presetsFor } from "../utils/periods";
 
 const TYPES = [
   ["ceg_cse", "CEG CSE"],
@@ -39,6 +22,7 @@ const YEARS = [
   ["2", "2nd year"],
   ["3", "3rd year"],
   ["4", "4th year"],
+  ["other", "PG / M.Sc / Research"],
   ["passed_out", "Passed out"],
   ["unknown", "Not set"],
   ["guests", "Guests"],

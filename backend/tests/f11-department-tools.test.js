@@ -61,10 +61,24 @@ test("volunteers: team posts slots, students sign up, team marks hours, certific
   const open = await ctx.api("GET", "/volunteers/slots", { token: s1.token });
   assert.ok(open.data.slots.some((s) => s._id === slotId));
 
+  // a request waits for the team; only accepted volunteers take a place
   const signup = await ctx.api("POST", `/volunteers/slots/${slotId}/signup`, { token: s1.token });
   assert.equal(signup.status, 201);
-  assert.equal((await ctx.api("POST", `/volunteers/slots/${slotId}/signup`, { token: s2.token })).status, 409, "full");
+  assert.equal(signup.data.signup.approval, "pending");
+  const second = await ctx.api("POST", `/volunteers/slots/${slotId}/signup`, { token: s2.token });
+  assert.equal(second.status, 201, "more requests than places are allowed");
+  assert.equal(
+    (await ctx.api("PATCH", `/volunteers/signups/${signup.data.signup._id}/review`, { token: owner.token, body: { decision: "approved" } })).status,
+    200
+  );
+  const over = await ctx.api("PATCH", `/volunteers/signups/${second.data.signup._id}/review`, { token: owner.token, body: { decision: "approved" } });
+  assert.equal(over.status, 409, "no place left to accept into");
+  assert.equal((await ctx.api("POST", `/volunteers/slots/${slotId}/signup`, { token: s3.token })).status, 409, "full");
   assert.equal((await ctx.api("POST", `/volunteers/slots/${slotId}/signup`, { token: s1.token })).status, 400, "no double sign-up");
+  assert.equal(
+    (await ctx.api("PATCH", `/volunteers/signups/${second.data.signup._id}/review`, { token: owner.token, body: { decision: "rejected" } })).status,
+    200
+  );
 });
 
 test("volunteer capacity, marking and certificates", async () => {
@@ -75,6 +89,15 @@ test("volunteer capacity, marking and certificates", async () => {
   const slotId = made.data.slot._id;
   const a = await ctx.api("POST", `/volunteers/slots/${slotId}/signup`, { token: s2.token });
   assert.equal(a.status, 201);
+  // a waiting request can't be marked yet
+  assert.equal(
+    (await ctx.api("PATCH", `/volunteers/signups/${a.data.signup._id}`, { token: owner.token, body: { status: "completed" } })).status,
+    400
+  );
+  assert.equal(
+    (await ctx.api("PATCH", `/volunteers/signups/${a.data.signup._id}/review`, { token: owner.token, body: { decision: "approved" } })).status,
+    200
+  );
   const full = await ctx.api("POST", `/volunteers/slots/${slotId}/signup`, { token: s3.token });
   assert.equal(full.status, 409);
   assert.match(full.data.message, /full/);

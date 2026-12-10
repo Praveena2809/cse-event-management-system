@@ -27,3 +27,17 @@ export const fmtShortTime = (d) => {
 };
 
 export const pad2 = pad;
+
+// The days an event runs on: its day list, or (older events) its single date.
+export const eventDayList = (e) => (e?.eventDays?.length ? e.eventDays : e?.date ? [e.date] : []);
+
+export const fmtEventDays = (e) => {
+  const days = eventDayList(e);
+  if (!days.length) return "—";
+  if (days.length <= 4) return days.map(fmtDate).join(", ");
+  return `${days.length} days · ${fmtDate(days[0])} – ${fmtDate(days[days.length - 1])}`;
+};
+
+// prize pools are free text ("₹5,000 + goodies"): count the number in them
+const amountIn = (v) => Number(String(v ?? "").replace(/,/g, "").match(/\d+(\.\d+)?/)?.[0] || 0);
+export const sumAmounts = (subs, key) => (subs || []).reduce((t, s) => t + amountIn(s[key]), 0);

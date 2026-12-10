@@ -417,6 +417,11 @@ if (
 }
 
 
+    if (subevent.team?.enabled) {
+      res.status(400);
+      throw new Error("This is a team event: the team leader registers the whole team");
+    }
+
     // NEW: block registrations if coordinator closed it
     if (
       subevent
@@ -512,6 +517,8 @@ if (audienceReason) {
       cancelledAt: null,
       attendedAt: null,
       payment: undefined,
+      // a reused record may carry an earlier team's link
+      team: undefined,
     };
     let registration;
     if (existing) {
@@ -1104,6 +1111,19 @@ export const verifyRazorpayPayment = asyncHandler(async (req, res) => {
     registration.payment = payment._id;
     await registration.save();
     await User.updateOne({ _id: req.user._id }, { $inc: { points: 2 } });
+    // a team pays once: the leader's payment confirms every member
+    if (registration.team?.isLeader) {
+      const members = await Registration.find({
+        "team.leaderRegistration": registration._id,
+        _id: { $ne: registration._id },
+        status: "payment_pending",
+      }).select("participant");
+      await Registration.updateMany(
+        { _id: { $in: members.map((m) => m._id) } },
+        { $set: { status: "paid", payment: payment._id } }
+      );
+      await User.updateMany({ _id: { $in: members.map((m) => m.participant).filter(Boolean) } }, { $inc: { points: 2 } });
+    }
   }
   res.json({ message: "Payment verified" });
 });
@@ -1125,6 +1145,10 @@ export const payForRegistration = asyncHandler(async (req, res) => {
   if (registration.status !== "payment_pending") {
     res.status(400);
     throw new Error("This registration does not need a payment");
+  }
+  if (registration.team && !registration.team.isLeader) {
+    res.status(400);
+    throw new Error("Your team leader pays the entry fee for the whole team");
   }
   const fee = Number(registration.subevent?.entryFee || 0);
   if (!(fee > 0)) {
@@ -1170,6 +1194,14 @@ export const cancelMyRegistration = asyncHandler(async (req, res) => {
   if (!registration) {
     res.status(404);
     throw new Error("Registration not found");
+  }
+  if (registration.team?.leaderRegistration) {
+    res.status(400);
+    throw new Error(
+      registration.team.isLeader
+        ? "Cancel the whole team from My Registrations (team leader)"
+        : "Ask your team leader to cancel the team registration"
+    );
   }
   if (!["registered", "payment_pending", "waitlisted"].includes(registration.status)) {
     res.status(400);
@@ -1478,7 +1510,11 @@ export const getSubeventRegistrations =
     }
     // Only the event's team (creator, co-coordinators, sub-event creator)
     // or a head coordinator may check people in.
-    if (!canManageSubevent(req.user, registration.subevent, registration.subevent?.event)) {
+    // event team, or a volunteer given the attendance task for this
+    // registration's event (checked by volunteerQrAccess)
+    const volunteerOk =
+      req.volunteerAccess && String(req.volunteerAccess.subevent?._id) === String(registration.subevent?._id);
+    if (!volunteerOk && !canManageSubevent(req.user, registration.subevent, registration.subevent?.event)) {
       res.status(403);
       throw new Error("You can only mark attendance for events you manage");
     }
@@ -1919,17 +1955,29 @@ export const verifyCertificate =
       req.params;
 
     const cert =
-      await Certificate.findOne(
-        {
-          verificationToken:
-            token,
-        }
-      );
+      typeof token === "string" && /^[a-f0-9]{16,64}$/i.test(token)
+        ? await Certificate.findOne({ verificationToken: token }).lean()
+        : null;
 
+    if (!cert) return res.json({ valid: false });
+    // only what is printed on the certificate
     res.json({
-      valid: !!cert,
-      certificate:
-        cert,
+      valid: true,
+      type: "participation",
+      certificateType: cert.certificateType,
+      position: cert.position || "",
+      issuedAt: cert.issuedAt,
+      name: cert.snapshot?.participantName || "",
+      event: cert.snapshot?.eventName || "",
+      subevent: cert.snapshot?.subeventName || "",
+      dateText: cert.snapshot?.dateText || "",
+      // same shape as before, without internal ids
+      certificate: {
+        certificateType: cert.certificateType,
+        position: cert.position || "",
+        issuedAt: cert.issuedAt,
+        snapshot: cert.snapshot || {},
+      },
     });
   });
   // export const getEventFeedbacks =
@@ -2089,3 +2137,244 @@ export const verifyCertificate =
       });
     }
   );
+/* ===========================
+   MANUAL ATTENDANCE (roll call)
+=========================== */
+
+// Registrations that hold a seat and can be marked present
+// (same set the QR scanner accepts).
+const MARKABLE_STATUSES = ["registered", "paid", "attended"];
+// Sub-events that are running (a cancellation request keeps it running).
+const LIVE_SUBEVENT_STATUSES = ["approved", "cancel_requested"];
+const ATTENDANCE_POINTS = 5;
+
+const parseSessionNumber = (raw, subevent, res) => {
+  const n = Number(raw);
+  const total = Math.max(1, Number(subevent.totalSessions) || 1);
+  if (!Number.isInteger(n) || n < 1 || n > total) {
+    res.status(400);
+    throw new Error(`Session must be a whole number from 1 to ${total}`);
+  }
+  return n;
+};
+
+// One participant row with the details a coordinator needs at the door.
+const attendanceRow = (reg, marks) => {
+  const p = reg.participant || {};
+  const g = reg.guest || {};
+  const sessions = {};
+  for (const m of marks) {
+    sessions[m.sessionNumber] = {
+      markedAt: m.markedAt,
+      markedBy: m.markedBy?.name || null,
+    };
+  }
+  return {
+    _id: reg._id,
+    status: reg.status,
+    isGuest: !!reg.isGuest,
+    name: (reg.isGuest ? g.name : p.name) || (reg.guestPurgedAt ? "(guest details removed)" : "Unknown"),
+    email: (reg.isGuest ? g.email : p.email) || null,
+    phone: (reg.isGuest ? g.phone : p.phone) || null,
+    registerNumber: reg.isGuest ? null : p.registerNumber || null,
+    department: reg.isGuest ? null : p.department || null,
+    year: reg.isGuest ? null : p.year ?? null,
+    section: reg.isGuest ? null : p.section || null,
+    collegeName: (reg.isGuest ? g.collegeName : p.collegeName) || null,
+    teamName: reg.team?.name || null,
+    isTeamLeader: !!reg.team?.isLeader,
+    registeredAt: reg.createdAt,
+    certificateIssued: !!reg.certificate,
+    sessions,
+  };
+};
+
+/**
+ * GET /registrations/subevent/:subeventId/attendance
+ * Everyone holding a seat in the sub-event, with their details and which
+ * sessions they were marked present for. Managers, HOD and admin may view.
+ */
+export const getAttendanceSheet = asyncHandler(async (req, res) => {
+  // a volunteer given the attendance task (checked by volunteerSubeventAccess)
+  const { subevent, event } =
+    req.volunteerAccess ||
+    (await loadManagedSubevent(req, res, req.params.subeventId, {
+      allowAdmin: true,
+    }));
+
+  const regs = await Registration.find({
+    subevent: subevent._id,
+    status: { $in: MARKABLE_STATUSES },
+  })
+    .select("participant status isGuest guest guestPurgedAt team certificate createdAt")
+    .populate("participant", "name email phone registerNumber department year section collegeName")
+    .lean();
+
+  const marks = await Attendance.find({ registration: { $in: regs.map((r) => r._id) } })
+    .select("registration sessionNumber markedAt markedBy")
+    .populate("markedBy", "name")
+    .lean();
+  const byReg = new Map();
+  for (const m of marks) {
+    const key = String(m.registration);
+    if (!byReg.has(key)) byReg.set(key, []);
+    byReg.get(key).push(m);
+  }
+
+  const participants = regs
+    .map((r) => ({
+      ...attendanceRow(r, byReg.get(String(r._id)) || []),
+      // nobody ticks themselves present (the server refuses it for volunteers)
+      isSelf: !!r.participant?._id && String(r.participant._id) === String(req.user._id),
+    }))
+    .sort((a, b) => a.name.localeCompare(b.name, undefined, { sensitivity: "base" }));
+
+  const canMark =
+    !subevent.deletedAt &&
+    LIVE_SUBEVENT_STATUSES.includes(subevent.status) &&
+    req.user.role !== "admin" &&
+    req.user.role !== "hod";
+
+  res.json({
+    subevent: {
+      _id: subevent._id,
+      name: subevent.name,
+      status: subevent.status,
+      startAt: subevent.startAt,
+      endAt: subevent.endAt,
+      venue: subevent.venue
+        ? (await Venue.findById(subevent.venue).select("name").lean())?.name || null
+        : null,
+      totalSessions: Math.max(1, Number(subevent.totalSessions) || 1),
+      isTeamEvent: !!subevent.team?.enabled,
+    },
+    event: event ? { _id: event._id, name: event.name } : null,
+    canMark,
+    participants,
+  });
+});
+
+/**
+ * PUT /registrations/:id/attendance  { sessionNumber, present }
+ * Ticks a registered participant present (or clears a mistaken tick) for
+ * one session. Same rules and points as the QR scanner; repeating the same
+ * request changes nothing.
+ */
+export const setManualAttendance = asyncHandler(async (req, res) => {
+  const { id } = req.params;
+  if (!isValidId(id)) {
+    res.status(400);
+    throw new Error("Invalid registration id");
+  }
+  if (typeof req.body?.present !== "boolean") {
+    res.status(400);
+    throw new Error("present must be true or false");
+  }
+  const present = req.body.present;
+
+  const registration = await Registration.findById(id);
+  if (!registration) {
+    res.status(404);
+    throw new Error("Registration not found");
+  }
+  const { subevent } = req.volunteerAccess || (await loadManagedSubevent(req, res, registration.subevent));
+  if (String(subevent._id) !== String(registration.subevent)) {
+    res.status(403);
+    throw new Error("You can only mark attendance for events you manage");
+  }
+  if (subevent.deletedAt || !LIVE_SUBEVENT_STATUSES.includes(subevent.status)) {
+    res.status(400);
+    throw new Error("Attendance can only be taken for an approved sub-event");
+  }
+  const sessionNumber = parseSessionNumber(req.body.sessionNumber, subevent, res);
+
+  if (registration.status === "payment_pending") {
+    res.status(400);
+    throw new Error("Payment pending");
+  }
+  if (!MARKABLE_STATUSES.includes(registration.status)) {
+    res.status(400);
+    throw new Error("This registration is not active");
+  }
+
+  let changed = false;
+
+  if (present) {
+    try {
+      // Checked first so a repeat never double-counts, even before the
+      // unique index exists; the index still catches two clicks racing.
+      if (await Attendance.exists({ registration: registration._id, sessionNumber })) {
+        const dup = new Error("already marked");
+        dup.code = 11000;
+        throw dup;
+      }
+      await Attendance.create({
+        registration: registration._id,
+        sessionNumber,
+        markedBy: req.user._id,
+        markedAt: new Date(),
+      });
+      changed = true;
+    } catch (err) {
+      // Already marked (another tab or the QR scanner got there first)
+      if (err?.code !== 11000) throw err;
+    }
+    if (changed) {
+      if (registration.participant) {
+        await User.updateOne({ _id: registration.participant }, { $inc: { points: ATTENDANCE_POINTS } });
+      }
+      registration.status = "attended";
+      if (!registration.attendedAt) registration.attendedAt = new Date();
+      registration.checkedInBy = req.user._id;
+      await registration.save();
+    }
+  } else {
+    if (registration.certificate || (await Certificate.exists({ registration: registration._id }))) {
+      res.status(400);
+      throw new Error("A certificate was already issued for this participant, so attendance can't be removed");
+    }
+    const removed = await Attendance.findOneAndDelete({ registration: registration._id, sessionNumber });
+    if (removed) {
+      changed = true;
+      if (registration.participant) {
+        // take back the points, never below zero
+        const took = await User.updateOne(
+          { _id: registration.participant, points: { $gte: ATTENDANCE_POINTS } },
+          { $inc: { points: -ATTENDANCE_POINTS } }
+        );
+        if (!took.modifiedCount) {
+          await User.updateOne({ _id: registration.participant, points: { $gt: 0 } }, { $set: { points: 0 } });
+        }
+      }
+      const remaining = await Attendance.countDocuments({ registration: registration._id });
+      if (remaining === 0 && registration.status === "attended") {
+        const paid =
+          registration.payment && (await Payment.exists({ _id: registration.payment, status: "paid" }));
+        registration.status = paid ? "paid" : "registered";
+        registration.attendedAt = undefined;
+        registration.checkedInBy = undefined;
+        await registration.save();
+      }
+    }
+  }
+
+  const mark = present
+    ? await Attendance.findOne({ registration: registration._id, sessionNumber }).populate("markedBy", "name").lean()
+    : null;
+
+  res.json({
+    message: present
+      ? changed
+        ? `Marked present for session ${sessionNumber}`
+        : `Already marked present for session ${sessionNumber}`
+      : changed
+        ? `Attendance removed for session ${sessionNumber}`
+        : `Not marked for session ${sessionNumber}`,
+    changed,
+    registrationId: registration._id,
+    status: registration.status,
+    sessionNumber,
+    present,
+    mark: mark ? { markedAt: mark.markedAt, markedBy: mark.markedBy?.name || null } : null,
+  });
+});

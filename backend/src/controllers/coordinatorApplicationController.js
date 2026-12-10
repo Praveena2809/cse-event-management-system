@@ -10,6 +10,8 @@ import {
   DECLARATION_TEXT,
 } from "../models/CoordinatorApplication.js";
 import { User, PASSED_OUT } from "../models/User.js";
+import { MAX_PROOFS_PER_KIND } from "../models/CoordinatorApplication.js";
+import { contentMatchesType, privatePath, removeFiles } from "../utils/privateUpload.js";
 import { sendEmail } from "../utils/email.js";
 import {
   coordinatorApplicationSubmittedTemplate,
@@ -106,14 +108,75 @@ export const applicationOptions = asyncHandler(async (req, res) => {
 });
 
 // POST /api/coordinator-applications  (participant)
+/**
+ * The form arrives as JSON, or as multipart (with proof files) where the
+ * form itself is the JSON field "data".
+ */
+const formBody = (req) => {
+  if (typeof req.body?.data === "string") {
+    try {
+      return JSON.parse(req.body.data);
+    } catch {
+      throw new HttpError(400, "Invalid application data");
+    }
+  }
+  return req.body || {};
+};
+
+/** An application as sent to clients: proofs without their stored file names. */
+const publicApplication = (app) => {
+  if (!app) return app;
+  const plain = typeof app.toObject === "function" ? app.toObject({ virtuals: true }) : { ...app };
+  for (const k of ["achievementProofs", "experienceProofs"]) {
+    if (Array.isArray(plain[k])) plain[k] = plain[k].map(({ storedName: _hidden, ...f }) => f);
+  }
+  return plain;
+};
+
+const PROOF_KINDS = [
+  ["achievementProofs", "achievement proof"],
+  ["experienceProofs", "experience proof"],
+];
+
+/** Checks the uploaded proofs and turns them into records. */
+const proofRecords = (files) => {
+  const out = {};
+  for (const [field, label] of PROOF_KINDS) {
+    const list = files?.[field] || [];
+    if (list.length > MAX_PROOFS_PER_KIND) throw new HttpError(400, `Up to ${MAX_PROOFS_PER_KIND} ${label} files`);
+    for (const f of list) {
+      if (!contentMatchesType(f.path, f.mimetype)) {
+        throw new HttpError(400, `"${f.originalname}" is not a real PDF, PNG or JPG file`);
+      }
+    }
+    out[field] = list.map((f) => ({
+      name: String(f.originalname || "file").replace(/[\r\n"]/g, "").slice(0, 200),
+      storedName: f.filename,
+      mimeType: f.mimetype,
+      size: f.size,
+    }));
+  }
+  return out;
+};
+
 export const submitCoordinatorApplication = asyncHandler(async (req, res) => {
+  const uploaded = Object.values(req.files || {}).flat();
+  try {
+    await submitApplication(req, res);
+  } catch (err) {
+    // nothing is kept from a refused application
+    await removeFiles(uploaded);
+    throw err;
+  }
+});
+
+const submitApplication = async (req, res) => {
   const user = req.user;
   const latest = await CoordinatorApplication.findOne({ applicant: user._id }).sort({ createdAt: -1 });
   const blocker = applyBlocker(user, latest);
   if (blocker) throw new HttpError(latest?.status === "pending" ? 409 : 403, blocker);
-
-  const fields = validateApplication(req.body || {});
-
+  const fields = validateApplication(formBody(req));
+  const proofs = proofRecords(req.files);
   let application;
   try {
     application = await CoordinatorApplication.create({
@@ -127,6 +190,7 @@ export const submitCoordinatorApplication = asyncHandler(async (req, res) => {
       phone: user.phone,
       email: user.email,
       ...fields,
+      ...proofs,
       declarationAccepted: true,
       status: "pending",
       appliedAt: new Date(),
@@ -148,8 +212,8 @@ export const submitCoordinatorApplication = asyncHandler(async (req, res) => {
     }),
   });
 
-  res.status(201).json({ application });
-});
+  res.status(201).json({ application: publicApplication(application) });
+};
 
 // GET /api/coordinator-applications/my-application  (and legacy /me)
 export const myCoordinatorApplication = asyncHandler(async (req, res) => {
@@ -160,7 +224,7 @@ export const myCoordinatorApplication = asyncHandler(async (req, res) => {
   const application = apps[0] || null;
   const blocker = applyBlocker(req.user, application);
   res.json({
-    application,
+    application: publicApplication(application),
     previousCount: Math.max(0, apps.length - 1),
     canApply: !blocker,
     reason: blocker,
@@ -180,7 +244,7 @@ export const listApplications = asyncHandler(async (req, res) => {
   const [applications, counts] = await Promise.all([
     CoordinatorApplication.find(filter)
       .sort({ appliedAt: -1, createdAt: -1 })
-      .select("name registerNumber year department section position status appliedAt createdAt reviewedAt")
+      .select("name registerNumber year department section position status appliedAt createdAt reviewedAt achievementProofs experienceProofs")
       .lean(),
     CoordinatorApplication.aggregate([{ $group: { _id: "$status", n: { $sum: 1 } } }]),
   ]);
@@ -190,7 +254,7 @@ export const listApplications = asyncHandler(async (req, res) => {
     stats.total += c.n;
     if (c._id in stats) stats[c._id] += c.n;
   }
-  res.json({ applications, stats });
+  res.json({ applications: applications.map(publicApplication), stats });
 });
 
 // GET /api/coordinator-applications/:id  (HOD, or the applicant themself)
@@ -204,7 +268,7 @@ export const getApplication = asyncHandler(async (req, res) => {
   if (!application || (!isHod && String(application.applicant) !== String(req.user._id))) {
     throw new HttpError(404, "Application not found");
   }
-  res.json({ application });
+  res.json({ application: publicApplication(application) });
 });
 
 // PATCH /api/coordinator-applications/:id/approve  (HOD)
@@ -258,7 +322,7 @@ export const approveApplication = asyncHandler(async (req, res) => {
     }),
   });
 
-  res.json({ application: updated });
+  res.json({ application: publicApplication(updated) });
 });
 
 // PATCH /api/coordinator-applications/:id/reject  (HOD)  { remarks }
@@ -289,5 +353,30 @@ export const rejectApplication = asyncHandler(async (req, res) => {
     });
   }
 
-  res.json({ application: updated });
+  res.json({ application: publicApplication(updated) });
+});
+
+/** A proof file of an application: the applicant or the HOD may open it. */
+export const downloadProof = asyncHandler(async (req, res) => {
+  const { id, fileId } = req.params;
+  if (!isId(id) || !isId(fileId)) throw new HttpError(404, "File not found");
+  const application = await CoordinatorApplication.findById(id)
+    .select("+achievementProofs.storedName +experienceProofs.storedName")
+    .lean();
+  const isHod = req.user.role === "hod";
+  if (!application || (!isHod && String(application.applicant) !== String(req.user._id))) {
+    throw new HttpError(404, "File not found");
+  }
+  const file = [...(application.achievementProofs || []), ...(application.experienceProofs || [])].find(
+    (f) => String(f._id) === String(fileId)
+  );
+  const abs = file && privatePath("applications", file.storedName);
+  if (!abs) throw new HttpError(404, "File not found");
+  res.setHeader("Content-Type", file.mimeType);
+  res.setHeader("X-Content-Type-Options", "nosniff");
+  res.setHeader("Cache-Control", "private, no-store");
+  res.setHeader("Content-Disposition", `inline; filename="${encodeURIComponent(file.name)}"; filename*=UTF-8''${encodeURIComponent(file.name)}`);
+  res.sendFile(abs, (err) => {
+    if (err && !res.headersSent) res.status(404).json({ message: "File not found" });
+  });
 });

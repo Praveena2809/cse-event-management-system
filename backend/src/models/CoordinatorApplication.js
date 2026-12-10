@@ -42,6 +42,19 @@ const requiredOnCreate = function () {
   return this.isNew;
 };
 
+// a proof document (PDF/PNG/JPG) kept in private-uploads/applications
+const proofSchema = new mongoose.Schema(
+  {
+    name: { type: String, required: true, maxlength: 200 }, // the applicant's file name
+    storedName: { type: String, required: true, select: false },
+    mimeType: { type: String, enum: ["application/pdf", "image/png", "image/jpeg"], required: true },
+    size: { type: Number, required: true },
+    uploadedAt: { type: Date, default: Date.now },
+  },
+  { _id: true }
+);
+export const MAX_PROOFS_PER_KIND = 5;
+
 const coordinatorApplicationSchema = new mongoose.Schema(
   {
     // Applicant's user id (readable as `userId` too)
@@ -70,6 +83,9 @@ const coordinatorApplicationSchema = new mongoose.Schema(
       validate: { validator: (v) => !v || v.length > 0, message: "Select at least one skill" },
     },
     additionalInfo: { type: String, trim: true, maxlength: 1000 },
+    // supporting documents (optional; certificates, letters, screenshots)
+    achievementProofs: { type: [proofSchema], default: [] },
+    experienceProofs: { type: [proofSchema], default: [] },
     cgpa: { type: Number, min: 0, max: 10 },
     declarationAccepted: { type: Boolean, default: false },
 

@@ -1,5 +1,6 @@
 import { createContext, useContext, useEffect, useMemo, useState } from "react";
 import { api } from "../services/api";
+import { clearToken, getToken, setToken } from "../services/token";
 
 const AuthContext = createContext(null);
 
@@ -8,12 +9,12 @@ export const AuthProvider = ({ children }) => {
   const [loading, setLoading] = useState(true);
 
   const loadMe = () => {
-    const token = localStorage.getItem("token");
+    const token = getToken();
     const request = token ? api.get("/auth/me") : Promise.reject(new Error("no token"));
     return request
       .then(({ data }) => setUser(data.user))
       .catch(() => {
-        if (token) localStorage.removeItem("token");
+        if (token) clearToken();
         setUser(null);
       })
       .finally(() => setLoading(false));
@@ -98,10 +99,7 @@ export const AuthProvider = ({ children }) => {
     }
   
     // only save login if role matches
-    localStorage.setItem(
-      "token",
-      data.token
-    );
+    setToken(data.token);
   
     setUser(data.user);
   
@@ -113,24 +111,24 @@ export const AuthProvider = ({ children }) => {
   //   setUser(data.user);
   //   return data.user;
   // };
+  // sign-up emails a code; the session starts once it is verified
   const signup = async (payload) => {
-    const { data } = await api.post(
-      "/auth/register",
-      payload
-    );
-  
-    localStorage.setItem(
-      "token",
-      data.token
-    );
-  
-    setUser(data.user);
-  
-    return data.user;
+    const { data } = await api.post("/auth/register", payload);
+    if (data.token) {
+      setToken(data.token);
+      setUser(data.user);
+    }
+    return data;
+  };
+
+  /** Starts a session from a server response (e.g. after the email code). */
+  const acceptSession = (token, sessionUser) => {
+    setToken(token);
+    setUser(sessionUser);
   };
 
   const logout = () => {
-    localStorage.removeItem("token");
+    clearToken();
     setUser(null);
   };
 
@@ -144,6 +142,7 @@ export const AuthProvider = ({ children }) => {
       loading,
       login,
       signup,
+      acceptSession,
       logout,
       reload: loadMe,
     }),

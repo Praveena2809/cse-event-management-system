@@ -36,7 +36,7 @@ export const yearDistribution = async () => {
     { $match: { role: { $in: STUDENT_ROLES } } },
     { $group: { _id: "$year", count: { $sum: 1 } } },
   ]);
-  const out = { 1: 0, 2: 0, 3: 0, 4: 0, [PASSED_OUT]: 0, unset: 0 };
+  const out = { 1: 0, 2: 0, 3: 0, 4: 0, other: 0, [PASSED_OUT]: 0, unset: 0 };
   for (const r of rows) {
     if (r._id in out && r._id !== "unset") out[r._id] = r.count;
     else out.unset += r.count;

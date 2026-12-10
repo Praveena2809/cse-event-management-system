@@ -69,7 +69,7 @@ export default function AcademicCalendar() {
     const ok = await confirmDialog(
       `Close academic year ${state.calendar.label} now? ${d[1] || 0} → 2nd year, ${d[2] || 0} → 3rd year, ${d[3] || 0} → 4th year and ${
         d[4] || 0
-      } 4th-year student(s) will be marked as passed out. The calendar then moves forward by one year. This cannot be undone automatically.`,
+      } 4th-year student(s) will be marked as passed out. PG / M.Sc students and research scholars are not changed. The calendar then moves forward by one year. This cannot be undone automatically.`,
       { title: "Close academic year", confirmLabel: "Promote students", tone: "danger" }
     );
     if (!ok) return;
@@ -207,7 +207,8 @@ export default function AcademicCalendar() {
             ].map(([label, v]) => (
               <Stat key={label} label={label} value={v || 0} icon={AcademicCapIcon} />
             ))}
-            <Stat label="Passed out" value={d.passed_out || 0} tone="dim" className="col-span-2" note="alumni" />
+            <Stat label="PG / M.Sc / Research" value={d.other || 0} icon={AcademicCapIcon} note="not promoted" />
+            <Stat label="Passed out" value={d.passed_out || 0} tone="dim" note="alumni" />
           </div>
           {d.unset > 0 && (
             <p className="mt-3 text-[13px] text-warn">

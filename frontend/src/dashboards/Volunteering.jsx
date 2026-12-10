@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import toast from "react-hot-toast";
 import { ClockIcon, HandRaisedIcon, MapPinIcon } from "@heroicons/react/24/outline";
+import { Link, useNavigate } from "react-router-dom";
 import { api, saveBlob } from "../services/api";
 import PageHeader from "../components/ui/PageHeader";
 import Panel from "../components/ui/Panel";
@@ -11,16 +12,34 @@ import { SkeletonList } from "../components/ui/Skeleton";
 import { confirmDialog } from "../utils/confirm";
 import { fmtDateTime, fmtTime } from "../utils/format";
 
-// Students: volunteer for department events and collect volunteer certificates.
+const TASK_LABEL = { attendance: "Take attendance", certificates: "Make certificates" };
+
+// what the student sees for one of their requests
+function RequestBadge({ signup }) {
+  if (signup.approval === "pending") return <span className="badge badge-warn">Waiting for approval</span>;
+  if (signup.approval === "rejected") return <span className="badge">Not accepted</span>;
+  if (signup.status === "signed_up") return <span className="badge badge-success">Accepted</span>;
+  return <StatusBadge status={signup.status} />;
+}
+
+// Students: volunteer for department events, do the tasks the event team
+// gives them, and collect volunteer certificates.
 export default function Volunteering() {
-  const [state, setState] = useState({ loading: true, slots: [], mine: [], totalHours: 0 });
+  const [state, setState] = useState({ loading: true, slots: [], mine: [], totalHours: 0, tasks: [] });
   const [busy, setBusy] = useState(null);
+  const navigate = useNavigate();
 
   const load = useCallback(
     () =>
-      Promise.all([api.get("/volunteers/slots"), api.get("/volunteers/me")]).then(
-        ([{ data: open }, { data: me }]) =>
-          setState({ loading: false, slots: open.slots || [], mine: me.signups || [], totalHours: me.totalHours || 0 }),
+      Promise.all([api.get("/volunteers/slots"), api.get("/volunteers/me"), api.get("/volunteers/tasks")]).then(
+        ([{ data: open }, { data: me }, { data: t }]) =>
+          setState({
+            loading: false,
+            slots: open.slots || [],
+            mine: me.signups || [],
+            totalHours: me.totalHours || 0,
+            tasks: t.events || [],
+          }),
         (err) => setState((s) => ({ ...s, loading: false, error: err?.response?.data?.message || "Could not load volunteering" }))
       ),
     []
@@ -34,7 +53,7 @@ export default function Volunteering() {
     setBusy(slot._id);
     try {
       await api.post(`/volunteers/slots/${slot._id}/signup`);
-      toast.success(`You're volunteering: ${slot.title}`);
+      toast.success(`Request sent for "${slot.title}". The event team will accept or reject it.`);
       await load();
     } catch (err) {
       toast.error(err?.response?.data?.message || "Could not sign up");
@@ -44,12 +63,18 @@ export default function Volunteering() {
   };
 
   const cancel = async (signup) => {
-    if (!(await confirmDialog(`Stop volunteering for "${signup.slot?.title}"?`, { title: "Cancel sign-up", confirmLabel: "Cancel sign-up", tone: "danger" })))
+    const waiting = signup.approval === "pending";
+    if (
+      !(await confirmDialog(
+        waiting ? `Withdraw your request for "${signup.slot?.title}"?` : `Stop volunteering for "${signup.slot?.title}"? Any tasks you were given end too.`,
+        { title: waiting ? "Withdraw request" : "Cancel sign-up", confirmLabel: waiting ? "Withdraw" : "Cancel sign-up", tone: "danger" }
+      ))
+    )
       return;
     setBusy(signup._id);
     try {
       await api.patch(`/volunteers/signups/${signup._id}/cancel`);
-      toast.success("Sign-up cancelled");
+      toast.success(waiting ? "Request withdrawn" : "Sign-up cancelled");
       await load();
     } catch (err) {
       toast.error(err?.response?.data?.message || "Could not cancel");
@@ -79,7 +104,7 @@ export default function Volunteering() {
         index="//"
         eyebrow="Give back"
         title="Volunteer"
-        description="Help run department events — registration desks, hall setup, tech support. Completed slots earn a volunteer certificate."
+        description="Help run department events — registration desks, hall setup, tech support. Ask for a slot, and once the event team accepts you, do any tasks they give you here. Completed slots earn a volunteer certificate."
       />
 
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
@@ -89,6 +114,76 @@ export default function Volunteering() {
       </div>
 
       {state.error && <EmptyState compact title="Connection error" description={state.error} />}
+
+      {state.tasks.length > 0 && (
+        <Panel eyebrow="Tasks" title="My tasks" bodyClassName="">
+          <ul className="divide-y divide-line" aria-label="My tasks">
+            {state.tasks.map((ev) => (
+              <li key={ev._id} className="space-y-3 px-5 py-4">
+                <div>
+                  <p className="font-medium text-fg">{ev.name}</p>
+                  <p className="text-xs text-muted">
+                    {ev.tasks.map((t) => TASK_LABEL[t]).join(" · ")}
+                    {ev.roles?.length ? ` · as ${ev.roles.join(", ")}` : ""}
+                  </p>
+                </div>
+
+                {ev.tasks.includes("attendance") && (
+                  <div className="space-y-2">
+                    <p className="field-label">Attendance</p>
+                    {!ev.subevents.length ? (
+                      <p className="text-sm text-muted">No approved sub-events yet.</p>
+                    ) : (
+                      ev.subevents.map((sub) => {
+                        const sessions = Array.from({ length: sub.totalSessions || 1 }, (_, i) => i + 1);
+                        return (
+                          <div key={sub._id} className="rounded-lg border border-line p-3">
+                            <p className="text-sm font-medium text-fg">{sub.name}</p>
+                            <p className="text-xs text-muted">{fmtDateTime(sub.startAt)}</p>
+                            <div className="mt-2 space-y-1.5">
+                              {sessions.map((n) => (
+                                <div key={n} className="flex flex-wrap items-center gap-2">
+                                  {sessions.length > 1 && <span className="meta w-20">Session {n}</span>}
+                                  <Link
+                                    to={`/dashboard/participant/volunteer/attendance/${sub._id}?session=${n}`}
+                                    className="btn btn-primary btn-sm"
+                                  >
+                                    Participant list
+                                  </Link>
+                                  <button
+                                    type="button"
+                                    className="btn btn-ghost btn-sm"
+                                    onClick={() =>
+                                      navigate("/dashboard/participant/volunteer/scan", {
+                                        state: { subeventId: sub._id, sessionNumber: n },
+                                      })
+                                    }
+                                  >
+                                    Scan QR
+                                  </button>
+                                </div>
+                              ))}
+                            </div>
+                          </div>
+                        );
+                      })
+                    )}
+                  </div>
+                )}
+
+                {ev.tasks.includes("certificates") && (
+                  <div>
+                    <p className="field-label">Certificates</p>
+                    <Link to={`/dashboard/participant/volunteer/certificates/${ev._id}`} className="btn btn-primary btn-sm mt-1">
+                      Design the certificate
+                    </Link>
+                  </div>
+                )}
+              </li>
+            ))}
+          </ul>
+        </Panel>
+      )}
 
       <Panel eyebrow="Mine" title="My volunteering" bodyClassName="">
         {state.loading ? (
@@ -110,12 +205,15 @@ export default function Volunteering() {
                     {m.slot?.location ? ` · ${m.slot.location}` : ""}
                     {m.hours ? ` · ${m.hours} h` : ""}
                   </p>
+                  {m.approval === "approved" && m.tasks?.length > 0 && (
+                    <p className="mt-1 text-xs text-accent-text">Tasks: {m.tasks.map((t) => TASK_LABEL[t]).join(", ")}</p>
+                  )}
                 </div>
                 <div className="flex items-center gap-2">
-                  {m.status === "signed_up" ? <span className="badge badge-accent">Signed up</span> : <StatusBadge status={m.status} />}
-                  {m.status === "signed_up" && (
+                  <RequestBadge signup={m} />
+                  {m.status === "signed_up" && m.approval !== "rejected" && new Date(m.slot?.startAt) > new Date() && (
                     <button type="button" className="btn btn-ghost btn-sm text-danger" disabled={busy === m._id} onClick={() => cancel(m)}>
-                      Cancel
+                      {m.approval === "pending" ? "Withdraw" : "Cancel"}
                     </button>
                   )}
                   {m.status === "completed" && (
@@ -159,7 +257,7 @@ export default function Volunteering() {
                   <div className="mt-4 flex items-center justify-between gap-3 border-t border-line pt-3">
                     <span className={`meta ${left ? "" : "text-danger"}`}>{left ? `${left} of ${s.capacity} places left` : "Full"}</span>
                     <button type="button" className="btn btn-primary btn-sm" disabled={!left || busy === s._id} onClick={() => signUp(s)}>
-                      {busy === s._id ? "Signing up…" : "Volunteer"}
+                      {busy === s._id ? "Sending…" : "Ask to volunteer"}
                     </button>
                   </div>
                 </article>

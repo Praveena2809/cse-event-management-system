@@ -21,6 +21,8 @@ const MAP = {
   draft: ["", "Draft"],
   cancelled: ["badge-danger", "Cancelled"],
   absent: ["badge-danger", "Absent"],
+  endorsed: ["badge-success", "Endorsed"],
+  changes_requested: ["badge-warn", "Changes requested"],
 };
 
 export const statusBadge = (status) => {

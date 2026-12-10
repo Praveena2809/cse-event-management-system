@@ -13,7 +13,11 @@ const sameDay = (a, b) => dayKey(a) === dayKey(b);
 
 // Month grid calendar with event chips, hover/focus previews and a
 // day-detail list (used on touch screens where hover is unavailable).
-export default function EventCalendar({ events = [], initialDate }) {
+// optional: onMonthChange(firstOfMonth) to load a month's data;
+// ev.tone "danger" | "warn" colours an event's marker, ev.badge labels it.
+const dotTone = (ev) => (ev.tone === "danger" ? "bg-danger" : ev.tone === "warn" ? "bg-warn" : ev.live ? "bg-success" : "bg-accent");
+
+export default function EventCalendar({ events = [], initialDate, onMonthChange }) {
   const today = new Date();
   const [cursor, setCursor] = useState(() => {
     const d = initialDate ? new Date(initialDate) : today;
@@ -59,7 +63,9 @@ export default function EventCalendar({ events = [], initialDate }) {
   }, [cursor]);
 
   const shift = (n) => {
-    setCursor((c) => new Date(c.getFullYear(), c.getMonth() + n, 1));
+    const next = new Date(cursor.getFullYear(), cursor.getMonth() + n, 1);
+    setCursor(next);
+    onMonthChange?.(next);
     setSelected(null);
     setPreview(null);
   };
@@ -94,7 +100,9 @@ export default function EventCalendar({ events = [], initialDate }) {
             type="button"
             className="btn btn-ghost btn-sm"
             onClick={() => {
-              setCursor(new Date(today.getFullYear(), today.getMonth(), 1));
+              const first = new Date(today.getFullYear(), today.getMonth(), 1);
+              setCursor(first);
+              onMonthChange?.(first);
               setSelected(today);
             }}
           >
@@ -154,7 +162,7 @@ export default function EventCalendar({ events = [], initialDate }) {
                       onClick={() => setSelected(d)}
                       className="flex w-full items-center gap-1.5 truncate border border-line-strong bg-bg px-1.5 py-1 text-left font-mono text-[10.5px] uppercase tracking-[0.06em] text-fg transition-colors hover:border-accent hover:text-accent-text"
                     >
-                      <span className={`h-1.5 w-1.5 shrink-0 ${ev.live ? "bg-success" : "bg-accent"}`} />
+                      <span className={`h-1.5 w-1.5 shrink-0 ${dotTone(ev)}`} />
                       <span className="truncate">
                         {fmtShortTime(ev.start)} {ev.title}
                       </span>
@@ -171,7 +179,7 @@ export default function EventCalendar({ events = [], initialDate }) {
                 {list.length > 0 && (
                   <div className="mt-1.5 flex flex-wrap gap-1 sm:hidden" aria-hidden="true">
                     {list.slice(0, 4).map((ev) => (
-                      <span key={ev.id} className="h-1.5 w-1.5 bg-accent" />
+                      <span key={ev.id} className={`h-1.5 w-1.5 ${dotTone(ev)}`} />
                     ))}
                   </div>
                 )}
@@ -232,7 +240,10 @@ export default function EventCalendar({ events = [], initialDate }) {
               {selectedEvents.map((ev) => (
                 <li key={ev.id} className="flex flex-wrap items-center justify-between gap-3 py-3">
                   <div className="min-w-0">
-                    <p className="font-medium text-fg">{ev.title}</p>
+                    <p className="font-medium text-fg">
+                      {ev.title}
+                      {ev.badge && <span className={`badge ml-2 ${ev.tone === "danger" ? "badge-danger" : "badge-warn"}`}>{ev.badge}</span>}
+                    </p>
                     <p className="meta">
                       {fmtShortTime(ev.start)}
                       {ev.end ? ` – ${fmtShortTime(ev.end)}` : ""} · {ev.venue || "TBA"}

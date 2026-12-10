@@ -3,7 +3,14 @@ import toast from "react-hot-toast";
 import { Html5Qrcode } from "html5-qrcode";
 import { api } from "../services/api";
 import { useLocation } from "react-router-dom";
-export default function QRAttendance() {
+// Volunteers scan through their own route, which checks the event team gave
+// them the attendance task for the scanned participant's event.
+const SCAN_URL = {
+  coordinator: "/registrations/attendance/scan",
+  volunteer: "/volunteers/tasks/attendance/scan",
+};
+
+export default function QRAttendance({ mode = "coordinator" }) {
   const regionId = "qr-reader";
   const scannerRef = useRef(null);
   const [running, setRunning] = useState(false);
@@ -39,7 +46,7 @@ const { sessionNumber } = location.state || {};
             if (!qrToken) throw new Error("Invalid QR payload");
 
             const { data } = await api.post(
-              "/registrations/attendance/scan",
+              SCAN_URL[mode] || SCAN_URL.coordinator,
               {
                 qrToken,
                 sessionNumber,

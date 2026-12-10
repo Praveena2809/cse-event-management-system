@@ -5,11 +5,19 @@ import mongoose from "mongoose";
  * ------------
  * The team running an event (creator, co-coordinators, head coordinators,
  * HOD) posts volunteer slots such as "Registration desk" or "Hall setup".
- * Students sign up; after the event the team marks each volunteer as
- * completed (with hours) or no-show. Completed volunteers can download a
- * volunteer certificate with a verification QR.
+ * Students send a request; the team accepts or rejects each one (only
+ * accepted volunteers take a place). The team can give an accepted
+ * volunteer tasks - taking attendance and/or making certificates for that
+ * event - which they then do from their Volunteer page. After the event the
+ * team marks each volunteer as completed (with hours) or no-show. Completed
+ * volunteers can download a volunteer certificate with a verification QR.
  */
 export const SIGNUP_STATUSES = ["signed_up", "cancelled", "completed", "no_show"];
+// the team's decision on a request (requests from before approvals existed
+// are "approved": see migrateVolunteerIndexes)
+export const APPROVAL_STATES = ["pending", "approved", "rejected"];
+// what an accepted volunteer may do for the slot's event
+export const VOLUNTEER_TASKS = ["attendance", "certificates"];
 
 const slotSchema = new mongoose.Schema(
   {
@@ -31,6 +39,12 @@ const signupSchema = new mongoose.Schema(
     event: { type: mongoose.Schema.Types.ObjectId, ref: "Event", required: true, index: true },
     user: { type: mongoose.Schema.Types.ObjectId, ref: "User", required: true, index: true },
     status: { type: String, enum: SIGNUP_STATUSES, default: "signed_up" },
+    approval: { type: String, enum: APPROVAL_STATES, default: "pending", index: true },
+    reviewedBy: { type: mongoose.Schema.Types.ObjectId, ref: "User", default: null },
+    reviewedAt: { type: Date, default: null },
+    tasks: { type: [{ type: String, enum: VOLUNTEER_TASKS }], default: [] },
+    tasksBy: { type: mongoose.Schema.Types.ObjectId, ref: "User", default: null },
+    tasksAt: { type: Date, default: null },
     hours: { type: Number, min: 0, max: 24, default: null },
     markedBy: { type: mongoose.Schema.Types.ObjectId, ref: "User", default: null },
     markedAt: { type: Date, default: null },
@@ -61,5 +75,7 @@ export const migrateVolunteerIndexes = async () => {
   }
   if (indexes.some((i) => i.name === "certificateToken_1")) await VolunteerSignup.collection.dropIndex("certificateToken_1");
   await VolunteerSignup.collection.updateMany({ certificateToken: null }, { $unset: { certificateToken: "" } });
+  // sign-ups made before requests needed accepting were already confirmed
+  await VolunteerSignup.collection.updateMany({ approval: { $exists: false } }, { $set: { approval: "approved", tasks: [] } });
   await VolunteerSignup.createIndexes();
 };

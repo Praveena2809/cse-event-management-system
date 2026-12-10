@@ -4,6 +4,7 @@ import { User, STUDENT_YEARS, PASSED_OUT, PARTICIPANT_TYPES, GUEST_TYPES, CEG_TY
 import { asyncHandler } from "../utils/asyncHandler.js";
 import { signToken } from "../utils/token.js";
 import { sendEmail } from "../utils/email.js";
+import { checkEmailOtp, clearEmailOtp, issueEmailOtp, otpCooldown, OTP_MINUTES } from "../utils/emailOtp.js";
 
 const buildClientUrl = (path = "/") => {
   const base = process.env.CLIENT_URL || "http://localhost:5175";
@@ -52,7 +53,7 @@ export const registerParticipant = asyncHandler(async (req, res) => {
   const collegeName = isCeg ? HOME_COLLEGE : trim(req.body.collegeName);
   const department = participantType === "ceg_cse" ? "CSE" : trim(req.body.department);
 
-  if (isStudent && !STUDENT_YEARS.includes(String(year || ""))) fail("Year of study must be between 1 and 4");
+  if (isStudent && !STUDENT_YEARS.includes(String(year || ""))) fail("Choose your year of study (1st to 4th year, or Others for PG / M.Sc / research scholars)");
   if (!isStudent && year) fail("External guests do not have a year of study");
   if (isCeg && !trim(registerNumber)) fail("Register number is required for CEG students");
   if (participantType === "ceg_other" && (!department || /^cse$/i.test(department))) {
@@ -71,9 +72,6 @@ export const registerParticipant = asyncHandler(async (req, res) => {
     throw new Error("Email already registered");
   }
 
-  const emailVerificationToken = crypto.randomBytes(20).toString("hex");
-  const emailVerificationExpires = new Date(Date.now() + 24 * 60 * 60 * 1000);
-
   const user = await User.create({
     name,
     email,
@@ -86,28 +84,17 @@ export const registerParticipant = asyncHandler(async (req, res) => {
     department: department || undefined,
     phone: trim(phone) || undefined,
     collegeName: collegeName || undefined,
-    emailVerificationToken,
-    emailVerificationExpires,
   });
 
-  // Send verification email (non-blocking for beginners: if email not configured, app still works)
-  try {
-    const verifyUrl = buildClientUrl(`/verify-email?token=${emailVerificationToken}`);
-  
-    // handy locally when no mail server is configured; never logged in production
-    if (process.env.NODE_ENV !== "production") console.log("Verification link:", verifyUrl);
-  
-    await sendEmail({
-      to: user.email,
-      subject: "Verify your email - CSE Event System",
-      html: `<p>Hello ${user.name},</p><p>Please verify your email:</p><p><a href="${verifyUrl}">${verifyUrl}</a></p>`,
-    });
-  
-  } catch (e) {
-    console.error("EMAIL ERROR:", e);
-  }
-  const token = signToken({ id: user._id, role: user.role });
-  res.status(201).json({ user: okUser(user), token });
+  // a 6-digit code is emailed; the account is signed in once it is entered
+  // (no token yet: unverified accounts cannot use the app)
+  await issueEmailOtp(user);
+  res.status(201).json({
+    user: okUser(user),
+    needsVerification: true,
+    email: user.email,
+    message: `We emailed a 6-digit code to ${user.email}. It expires in ${OTP_MINUTES} minutes.`,
+  });
 });
 
 export const login = asyncHandler(async (req, res) => {
@@ -134,10 +121,12 @@ export const login = asyncHandler(async (req, res) => {
     throw new Error("Invalid credentials");
   }
   if (!user.isEmailVerified) {
-    res.status(403);
-    throw new Error(
-      "Please verify your email before logging in. Check your inbox or resend the verification email."
-    );
+    // the client opens the code screen for this email
+    return res.status(403).json({
+      code: "EMAIL_NOT_VERIFIED",
+      email: user.email,
+      message: "Please verify your email first: enter the 6-digit code we emailed you, or send a new one.",
+    });
   }
   if (role && user.role !== role) {
     res.status(403);
@@ -171,7 +160,7 @@ export const updateMe = asyncHandler(async (req, res) => {
     }
     if (req.body.year !== "" && !STUDENT_YEARS.includes(String(req.body.year))) {
       res.status(400);
-      throw new Error("Year must be between 1 and 4");
+      throw new Error("Year must be 1st to 4th year, or Others (PG / M.Sc / research scholars)");
     }
   }
 
@@ -197,19 +186,55 @@ export const resendVerification = asyncHandler(async (req, res) => {
     throw new Error("User not found");
   }
   if (user.isEmailVerified) return res.json({ message: "Already verified" });
+  const wait = otpCooldown(user);
+  if (wait) {
+    res.status(429);
+    throw new Error(`Please wait ${wait} seconds before asking for a new code`);
+  }
+  await issueEmailOtp(user);
+  res.json({ message: "Verification code sent" });
+});
 
-  user.emailVerificationToken = crypto.randomBytes(20).toString("hex");
-  user.emailVerificationExpires = new Date(Date.now() + 24 * 60 * 60 * 1000);
+const findByEmail = (email) =>
+  typeof email === "string" && email.trim() ? User.findOne({ email: email.trim().toLowerCase() }).select("+emailOtpHash") : null;
+
+/** Public: checks the emailed code; on success the account is verified and signed in. */
+export const verifyEmailOtp = asyncHandler(async (req, res) => {
+  const user = await findByEmail(req.body?.email);
+  if (!user) {
+    res.status(400);
+    throw new Error("Incorrect code or email");
+  }
+  if (user.isEmailVerified) {
+    res.status(400);
+    throw new Error("This email is already verified. Please log in.");
+  }
+  const result = await checkEmailOtp(user, req.body?.otp);
+  if (!result.ok) {
+    res.status(400);
+    throw new Error(result.message);
+  }
+  user.isEmailVerified = true;
+  user.emailVerificationToken = undefined;
+  user.emailVerificationExpires = undefined;
+  clearEmailOtp(user);
   await user.save();
+  const token = signToken({ id: user._id, role: user.role });
+  res.json({ message: "Email verified", user: okUser(user), token });
+});
 
-  const verifyUrl = buildClientUrl(`/verify-email?token=${user.emailVerificationToken}`);
-  await sendEmail({
-    to: user.email,
-    subject: "Verify your email - CSE Event System",
-    html: `<p>Hello ${user.name},</p><p>Please verify your email:</p><p><a href="${verifyUrl}">${verifyUrl}</a></p>`,
-  });
-
-  res.json({ message: "Verification email sent" });
+/** Public: sends a new code (same answer whether or not the account exists). */
+export const resendEmailOtp = asyncHandler(async (req, res) => {
+  const generic = { message: "If an unverified account uses that email, a new code is on its way.", cooldown: 60 };
+  const user = await findByEmail(req.body?.email);
+  if (!user || user.isEmailVerified) return res.json(generic);
+  const wait = otpCooldown(user);
+  if (wait) {
+    res.status(429);
+    return res.json({ message: `Please wait ${wait} seconds before asking for a new code`, cooldown: wait });
+  }
+  await issueEmailOtp(user);
+  res.json(generic);
 });
 
 export const verifyEmail = asyncHandler(async (req, res) => {

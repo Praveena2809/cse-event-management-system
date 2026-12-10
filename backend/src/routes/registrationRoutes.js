@@ -40,7 +40,10 @@ import {
   getEventFeedbacks,
   payForRegistration,
   cancelMyRegistration,
+  getAttendanceSheet,
+  setManualAttendance,
 } from "../controllers/registrationController.js";
+import { cancelTeam, myTeam, registerTeam } from "../controllers/teamController.js";
 
 import {
   protect,
@@ -70,6 +73,11 @@ router.post(
   requireRole(...STUDENT_ROLES),
   registerForSubevent
 );
+
+// Team events: the leader registers / cancels the whole team
+router.post("/:subeventId/team", protect, requireRole(...STUDENT_ROLES), registerTeam);
+router.patch("/team/:id/cancel", protect, requireRole(...STUDENT_ROLES), cancelTeam);
+router.get("/team/:id", protect, requireRole(...STUDENT_ROLES), myTeam);
 
 // Razorpay payment verify
 router.post(
@@ -125,6 +133,23 @@ router.post(
 
 // Get participants of subevent
 // Used for selecting winner/runner
+// Manual attendance (roll call): view the list, tick people present
+router.get(
+  "/subevent/:subeventId/attendance",
+  protect,
+  // controller restricts to the subevent's managers, HOD and admin
+  requireRole(...COORDINATOR_ROLES, "hod", "admin"),
+  getAttendanceSheet
+);
+
+router.put(
+  "/:id/attendance",
+  protect,
+  // controller restricts to the subevent's managers
+  requireRole(...COORDINATOR_ROLES),
+  setManualAttendance
+);
+
 router.get(
   "/subevent/:subeventId",
   protect,

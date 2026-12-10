@@ -13,10 +13,15 @@ import {
 
 /*
  * Per-event certificate templates.
- * Access: the event's creator and HOD.
+ * Access: the event's team, HOD, and volunteers given the certificate task.
  * Every save creates a new immutable version, so certificates that were
  * already issued (pinned to an older version) never change.
  */
+
+// the event team, or a volunteer given the certificate task for this event
+// (checked by volunteerEventAccess, which sets req.volunteerAccess)
+const loadTemplateEvent = async (req, res) =>
+  req.volunteerAccess?.event || loadManagedEvent(req, res, req.params.id);
 
 const FONTS = ["Helvetica", "Helvetica-Bold", "Times-Roman", "Times-Bold", "Courier"];
 const ALIGNS = ["left", "center", "right"];
@@ -82,7 +87,7 @@ const sanitizeTemplate = (res, body = {}) => {
 
 // GET /api/events/:id/certificate-template
 export const getCertificateTemplate = asyncHandler(async (req, res) => {
-  const event = await loadManagedEvent(req, res, req.params.id);
+  const event = await loadTemplateEvent(req, res);
   const active = event.certificateTemplate
     ? await CertificateTemplate.findById(event.certificateTemplate).lean()
     : null;
@@ -100,7 +105,7 @@ export const getCertificateTemplate = asyncHandler(async (req, res) => {
 
 // POST /api/events/:id/certificate-template/background  (multipart "background")
 export const uploadCertificateBackground = asyncHandler(async (req, res) => {
-  await loadManagedEvent(req, res, req.params.id);
+  await loadTemplateEvent(req, res);
   if (!req.file?.path) {
     res.status(400);
     throw new Error("Choose a PNG or JPG image to upload");
@@ -111,7 +116,7 @@ export const uploadCertificateBackground = asyncHandler(async (req, res) => {
 
 // POST /api/events/:id/certificate-template/preview  -> PDF (nothing saved)
 export const previewCertificateTemplate = asyncHandler(async (req, res) => {
-  const event = await loadManagedEvent(req, res, req.params.id);
+  const event = await loadTemplateEvent(req, res);
   const template = sanitizeTemplate(res, req.body);
 
   const pdf = await generateTemplateCertificatePdfBuffer({
@@ -135,7 +140,7 @@ export const previewCertificateTemplate = asyncHandler(async (req, res) => {
 
 // PUT /api/events/:id/certificate-template  -> saves a new version and activates it
 export const saveCertificateTemplate = asyncHandler(async (req, res) => {
-  const event = await loadManagedEvent(req, res, req.params.id);
+  const event = await loadTemplateEvent(req, res);
   const data = sanitizeTemplate(res, req.body);
 
   const last = await CertificateTemplate.findOne({ event: event._id }).sort({ version: -1 }).select("version");
@@ -155,7 +160,7 @@ export const saveCertificateTemplate = asyncHandler(async (req, res) => {
 // DELETE /api/events/:id/certificate-template  -> revert to the default layout
 // (old versions are kept so already-issued certificates still render the same)
 export const resetCertificateTemplate = asyncHandler(async (req, res) => {
-  const event = await loadManagedEvent(req, res, req.params.id);
+  const event = await loadTemplateEvent(req, res);
   await Event.updateOne({ _id: event._id }, { $set: { certificateTemplate: null } });
   res.json({ message: "Reverted to the default certificate template", template: null, usingDefault: true });
 });

@@ -100,6 +100,25 @@ export const setupSuite = async (suiteName) => {
 const inDays = (d, hours = 0) => new Date(Date.now() + d * 86400000 + hours * 3600000).toISOString();
 export { inDays };
 
+/**
+ * A fixed time of day (India time) `d` days from today, so sessions never
+ * spill into the next day however late the tests run.
+ * istAt(7, 10) is 10:00 IST a week from today; istAt(7, 12.5) is 12:30.
+ */
+export const istAt = (d, hour = 10) => {
+  const day = new Date(Date.now() + d * 86400000).toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" });
+  const h = Math.floor(hour);
+  const m = Math.round((hour - h) * 60);
+  return new Date(`${day}T${String(h).padStart(2, "0")}:${String(m).padStart(2, "0")}:00+05:30`).toISOString();
+};
+
+/** The event days a proposal needs for these sessions (India calendar days). */
+export const daysFor = (subevents) => {
+  const key = (d) => new Date(d).toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" });
+  const days = [...new Set(subevents.flatMap((s) => [key(s.startAt), key(s.endAt)]))].sort();
+  return { eventDays: JSON.stringify(days), numberOfDays: days.length };
+};
+
 export const subeventPayload = (overrides = {}) => ({
   type: "workshop",
   name: `Sub ${uid()}`,
@@ -127,6 +146,7 @@ export const createApprovedEvent = async (api, ownerToken, hodToken, subevents) 
       date: inDays(7),
       budgetEstimate: 0,
       numberOfSubevents: subevents.length,
+      ...daysFor(subevents),
       subevents: JSON.stringify(subevents),
     },
   });

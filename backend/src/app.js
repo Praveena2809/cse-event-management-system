@@ -78,8 +78,19 @@ import reportRoutes from "./routes/reportRoutes.js";
 import calendarRoutes from "./routes/calendarRoutes.js";
 import portfolioRoutes from "./routes/portfolioRoutes.js";
 import siteRoutes from "./routes/siteRoutes.js";
+import auditRoutes from "./routes/auditRoutes.js";
+import performanceRoutes from "./routes/performanceRoutes.js";
+import pushRoutes from "./routes/pushRoutes.js";
 
 export const app = express();
+
+// Behind a reverse proxy / load balancer (Render, Nginx, Heroku…) set
+// TRUST_PROXY (e.g. "1" for one proxy hop) so req.ip is the real client
+// address — the login and sign-up rate limits count per address.
+if (process.env.TRUST_PROXY) {
+  const v = process.env.TRUST_PROXY;
+  app.set("trust proxy", /^\d+$/.test(v) ? Number(v) : v === "true" ? true : v);
+}
 
 // app.use(helmet());
 app.use(
@@ -179,6 +190,9 @@ app.use("/api/reports", reportRoutes);
 app.use("/api/calendar", calendarRoutes);
 app.use("/api/portfolio", portfolioRoutes);
 app.use("/api/site", siteRoutes);
+app.use("/api/audit", auditRoutes);
+app.use("/api/performance", performanceRoutes);
+app.use("/api/push", pushRoutes);
 
 // Error handlers
 app.use(notFound);

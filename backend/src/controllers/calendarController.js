@@ -95,3 +95,57 @@ export const sessionIcs = asyncHandler(async (req, res) => {
   res.setHeader("Content-Disposition", `attachment; filename="${s.name.replace(/[^\w-]+/g, "-").slice(0, 60) || "session"}.ics"`);
   res.send(buildIcs({ name: s.name, events: [{ ...sessionEvent(s), url: clientUrl("/events") }] }));
 });
+
+/**
+ * GET /api/calendar/department?from&to   (staff)
+ * Every scheduled session in the department for a period (max ~2 months),
+ * with venue and status, for the month calendar and clash spotting.
+ * Pending proposals are included so clashes show up before approval.
+ */
+export const departmentCalendar = asyncHandler(async (req, res) => {
+  const from = new Date(req.query.from);
+  const to = new Date(req.query.to);
+  if (Number.isNaN(+from) || Number.isNaN(+to) || to <= from) throw new HttpError(400, "Choose a valid period");
+  if (to - from > 70 * 86400000) throw new HttpError(400, "Choose a period of at most 70 days");
+  const sessions = await Subevent.find({
+    deletedAt: null,
+    status: { $nin: ["rejected", "cancelled", "draft"] },
+    startAt: { $lt: to },
+    endAt: { $gt: from },
+  })
+    .select("name type startAt endAt status venue event")
+    .populate("venue", "name")
+    .populate({ path: "event", select: "name status deletedAt createdBy", populate: { path: "createdBy", select: "name" } })
+    .sort({ startAt: 1 })
+    .lean();
+  const live = sessions.filter((s) => s.event && !s.event.deletedAt && !["rejected", "cancelled"].includes(s.event.status));
+  // venue clashes inside the period
+  const clashes = new Set();
+  for (let i = 0; i < live.length; i++) {
+    for (let j = i + 1; j < live.length; j++) {
+      const a = live[i];
+      const b = live[j];
+      if (new Date(b.startAt) >= new Date(a.endAt)) continue;
+      if (a.venue && b.venue && String(a.venue._id) === String(b.venue._id) && new Date(a.startAt) < new Date(b.endAt)) {
+        clashes.add(String(a._id));
+        clashes.add(String(b._id));
+      }
+    }
+  }
+  res.json({
+    sessions: live.map((s) => ({
+      _id: s._id,
+      name: s.name,
+      type: s.type,
+      startAt: s.startAt,
+      endAt: s.endAt,
+      status: s.status,
+      venue: s.venue?.name || "",
+      eventId: s.event._id,
+      event: s.event.name,
+      eventStatus: s.event.status,
+      organiser: s.event.createdBy?.name || "",
+      clash: clashes.has(String(s._id)),
+    })),
+  });
+});

@@ -43,6 +43,7 @@ const GuestRegister = lazy(() => import("./pages/GuestRegister"));
 const GuestAccess = lazy(() => import("./pages/GuestAccess"));
 const CoordinatorAnnouncements = lazy(() => import("./pages/CoordinatorAnnouncements"));
 const CoordinatorAttendance = lazy(() => import("./pages/CoordinatorAttendance"));
+const ManualAttendance = lazy(() => import("./dashboards/ManualAttendance"));
 
 // HOD Dashboard
 const HodDashboard = lazy(() => import("./dashboards/HodDashboard"));
@@ -61,6 +62,11 @@ const Portfolio = lazy(() => import("./dashboards/Portfolio"));
 const HandoverNotes = lazy(() => import("./dashboards/HandoverNotes"));
 const PublicPortfolio = lazy(() => import("./pages/PublicPortfolio"));
 const FlagshipSettings = lazy(() => import("./dashboards/FlagshipSettings"));
+const TeamPerformance = lazy(() => import("./dashboards/TeamPerformance"));
+const AuditLog = lazy(() => import("./dashboards/AuditLog"));
+const DepartmentCalendar = lazy(() => import("./dashboards/DepartmentCalendar"));
+const AdvisorQueue = lazy(() => import("./dashboards/AdvisorQueue"));
+const VerifyCertificate = lazy(() => import("./pages/VerifyCertificate"));
 // Head Coordinator Dashboard
 const HeadCoordinatorDashboard = lazy(() => import("./dashboards/HeadCoordinatorDashboard"));
 const HeadCoordinatorOverview = lazy(() => import("./dashboards/HeadCoordinatorOverview"));
@@ -128,6 +134,8 @@ export default function App() {
 />
             {/* Public student portfolio */}
             <Route path="/p/:slug" element={<PublicPortfolio />} />
+            <Route path="/verify/v/:token" element={<VerifyCertificate volunteer />} />
+            <Route path="/verify/:token" element={<VerifyCertificate />} />
             {/* Guest (other-college) registration - no account needed */}
             <Route
               path="/guest/register/:subeventId"
@@ -219,6 +227,11 @@ export default function App() {
                   element={<Profile />}
                 />
                 <Route path="volunteer" element={<Volunteering />} />
+                {/* accepted volunteers doing the tasks the event team gave them
+                    (the server checks the task for every request) */}
+                <Route path="volunteer/attendance/:subeventId" element={<ManualAttendance mode="volunteer" />} />
+                <Route path="volunteer/scan" element={<QRAttendance mode="volunteer" />} />
+                <Route path="volunteer/certificates/:eventId" element={<CertificateTemplates mode="volunteer" />} />
                 <Route path="portfolio" element={<Portfolio />} />
               </Route>
             </Route>
@@ -292,6 +305,7 @@ export default function App() {
   path="attendance"
   element={<CoordinatorAttendance />}
 />
+<Route path="attendance/:subeventId" element={<ManualAttendance />} />
                 <Route
                   path="qr-attendance"
                   element={
@@ -300,6 +314,8 @@ export default function App() {
                 />
                 <Route path="volunteers" element={<VolunteerManager />} />
                 <Route path="budgets" element={<Budgets />} />
+                <Route path="calendar" element={<DepartmentCalendar />} />
+                <Route path="advisor" element={<AdvisorQueue />} />
               </Route>
             </Route>
 
@@ -399,6 +415,9 @@ export default function App() {
     <Route path="reports" element={<Reports />} />
     <Route path="handover" element={<HandoverNotes />} />
     <Route path="flagship" element={<FlagshipSettings />} />
+    <Route path="performance" element={<TeamPerformance />} />
+    <Route path="audit" element={<AuditLog />} />
+    <Route path="calendar" element={<DepartmentCalendar />} />
     <Route
       path="analytics"
       element={
@@ -452,6 +471,8 @@ export default function App() {
     <Route path="reports" element={<Reports />} />
     <Route path="handover" element={<HandoverNotes />} />
     <Route path="flagship" element={<FlagshipSettings />} />
+    <Route path="performance" element={<TeamPerformance />} />
+    <Route path="calendar" element={<DepartmentCalendar />} />
   </Route>
 </Route>
            {/* Admin */}
@@ -488,6 +509,7 @@ export default function App() {
       path="manage-events"
       element={<ManageEvents />}
     />
+    <Route path="edit-event/:id" element={<EditEvent />} />
 
     {/* Academic year → automatic student promotion */}
     <Route
@@ -495,6 +517,7 @@ export default function App() {
       element={<AcademicCalendar />}
     />
     <Route path="flagship" element={<FlagshipSettings />} />
+    <Route path="audit" element={<AuditLog />} />
   </Route>
 </Route>
           </Route>

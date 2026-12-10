@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import toast from "react-hot-toast";
+import { useParams } from "react-router-dom";
 import { api, getErrorMessage } from "../services/api";
 import { confirmDialog } from "../utils/confirm";
 
@@ -44,7 +45,24 @@ const toDraft = (t) => ({
   qr: { enabled: true, x: 85, y: 75, size: 12, ...(t.qr || {}) },
 });
 
-export default function CertificateTemplates() {
+// Volunteers given the certificate task use their own routes, which check
+// the task for each event.
+const SOURCES = {
+  coordinator: {
+    events: () =>
+      api.get("/events/me/list").then(({ data }) => (data.events || []).filter((e) => e.status !== "cancelled")),
+    base: (id) => `/events/${id}/certificate-template`,
+  },
+  volunteer: {
+    events: () =>
+      api.get("/volunteers/tasks").then(({ data }) => (data.events || []).filter((e) => e.tasks?.includes("certificates"))),
+    base: (id) => `/volunteers/tasks/events/${id}/certificate-template`,
+  },
+};
+
+export default function CertificateTemplates({ mode = "coordinator" }) {
+  const source = SOURCES[mode] || SOURCES.coordinator;
+  const { eventId: routeEventId } = useParams();
   const [events, setEvents] = useState([]);
   const [eventId, setEventId] = useState("");
   const [meta, setMeta] = useState(null); // server state for the selected event
@@ -59,22 +77,22 @@ export default function CertificateTemplates() {
   const reload = () => setRefreshKey((k) => k + 1);
 
   useEffect(() => {
-    api
-      .get("/events/me/list")
-      .then(({ data }) => {
-        const list = (data.events || []).filter((e) => e.status !== "cancelled");
+    source
+      .events()
+      .then((list) => {
         setEvents(list);
-        if (list.length) setEventId(list[0]._id);
+        const wanted = list.find((e) => e._id === routeEventId);
+        if (list.length) setEventId((wanted || list[0])._id);
       })
       .catch(async (err) => toast.error(await getErrorMessage(err, "Could not load your events")));
-  }, []);
+  }, [source, routeEventId]);
 
   useEffect(() => {
     if (!eventId) return;
     let active = true;
     const key = `${eventId}:${refreshKey}`;
     api
-      .get(`/events/${eventId}/certificate-template`)
+      .get(source.base(eventId))
       .then(({ data }) => {
         if (!active) return;
         setMeta(data);
@@ -93,7 +111,7 @@ export default function CertificateTemplates() {
     return () => {
       active = false;
     };
-  }, [eventId, refreshKey]);
+  }, [eventId, refreshKey, source]);
 
   const change = (fn) => {
     setDraft((d) => fn(structuredClone(d)));
@@ -118,7 +136,7 @@ export default function CertificateTemplates() {
     fd.append("background", file);
     try {
       setBusy("upload");
-      const { data } = await api.post(`/events/${eventId}/certificate-template/background`, fd, {
+      const { data } = await api.post(`${source.base(eventId)}/background`, fd, {
         headers: { "Content-Type": "multipart/form-data" },
       });
       change((d) => ({ ...d, backgroundUrl: data.url }));
@@ -144,7 +162,7 @@ export default function CertificateTemplates() {
     const tab = window.open("", "_blank");
     try {
       setBusy("preview");
-      const res = await api.post(`/events/${eventId}/certificate-template/preview`, draft, { responseType: "blob" });
+      const res = await api.post(`${source.base(eventId)}/preview`, draft, { responseType: "blob" });
       const url = URL.createObjectURL(res.data);
       if (tab) tab.location.href = url;
       else window.location.href = url;
@@ -167,7 +185,7 @@ export default function CertificateTemplates() {
       return;
     try {
       setBusy("save");
-      await api.put(`/events/${eventId}/certificate-template`, draft);
+      await api.put(source.base(eventId), draft);
       toast.success("Certificate template saved");
       reload();
     } catch (err) {
@@ -186,7 +204,7 @@ export default function CertificateTemplates() {
       return;
     try {
       setBusy("reset");
-      await api.delete(`/events/${eventId}/certificate-template`);
+      await api.delete(source.base(eventId));
       toast.success("Reverted to the default template");
       reload();
     } catch (err) {
@@ -200,7 +218,11 @@ export default function CertificateTemplates() {
     return (
       <div className="space-y-2">
         <h2 className="page-title">Certificate Templates</h2>
-        <p className="text-sm text-muted">You have no events yet. Propose an event first.</p>
+        <p className="text-sm text-muted">
+          {mode === "volunteer"
+            ? "You haven't been given the certificate task for any event."
+            : "You have no events yet. Propose an event first."}
+        </p>
       </div>
     );
   }

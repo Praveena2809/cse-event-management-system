@@ -14,6 +14,10 @@ import EmptyState from "../components/ui/EmptyState";
 import { Skeleton } from "../components/ui/Skeleton";
 import { fmtDateTime } from "../utils/format";
 import { yearLabel } from "../utils/year";
+import { ProofList, ProofPicker } from "../components/ProofFiles";
+import { blockEnterSubmit } from "../utils/forms";
+
+const NO_PROOFS = { achievementProofs: [], experienceProofs: [] };
 
 const EMPTY = {
   position: "",
@@ -147,7 +151,8 @@ function Summary({ application }) {
     ["Previous experience", application.previousExperience],
     ["Additional information", application.additionalInfo],
   ].filter(([, v]) => v !== undefined && v !== null && v !== "");
-  if (!rows.length) return null;
+  const hasProofs = application.achievementProofs?.length || application.experienceProofs?.length;
+  if (!rows.length && !hasProofs) return null;
   return (
     <details className="card group">
       <summary className="flex cursor-pointer list-none items-center justify-between px-5 py-4 font-mono text-[11px] uppercase tracking-[0.18em] text-muted hover:text-fg">
@@ -163,6 +168,18 @@ function Summary({ application }) {
             <dd className="whitespace-pre-line text-sm text-fg">{String(v)}</dd>
           </div>
         ))}
+        <div className="contents">
+          <dt className="eyebrow pt-0.5">Achievement proofs</dt>
+          <dd>
+            <ProofList applicationId={application._id} files={application.achievementProofs} />
+          </dd>
+        </div>
+        <div className="contents">
+          <dt className="eyebrow pt-0.5">Experience proofs</dt>
+          <dd>
+            <ProofList applicationId={application._id} files={application.experienceProofs} />
+          </dd>
+        </div>
       </dl>
     </details>
   );
@@ -174,6 +191,7 @@ export default function ApplyCoordinator() {
   const [state, setState] = useState({ loading: true });
   const [options, setOptions] = useState(null);
   const [form, setForm] = useState(EMPTY);
+  const [proofs, setProofs] = useState(NO_PROOFS);
   const [touched, setTouched] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [showForm, setShowForm] = useState(false);
@@ -216,9 +234,15 @@ export default function ApplyCoordinator() {
     if (submitting) return;
     setSubmitting(true);
     try {
-      await api.post("/coordinator-applications", { ...form, cgpa: form.cgpa === "" ? undefined : Number(form.cgpa) });
+      // the answers travel as JSON in "data"; proof files alongside
+      const fd = new FormData();
+      fd.append("data", JSON.stringify({ ...form, cgpa: form.cgpa === "" ? undefined : Number(form.cgpa) }));
+      proofs.achievementProofs.forEach((f) => fd.append("achievementProofs", f));
+      proofs.experienceProofs.forEach((f) => fd.append("experienceProofs", f));
+      await api.post("/coordinator-applications", fd, { headers: { "Content-Type": "multipart/form-data" } });
       toast.success("Application submitted — the HOD will review it");
       setForm(EMPTY);
+      setProofs(NO_PROOFS);
       setTouched(false);
       setShowForm(false);
       await load();
@@ -300,7 +324,7 @@ export default function ApplyCoordinator() {
       )}
 
       {formOpen && options && (
-        <form onSubmit={onSubmit} noValidate className="space-y-6">
+        <form onSubmit={onSubmit} onKeyDown={blockEnterSubmit} noValidate className="space-y-6">
           {/* 01 — student details */}
           <section className="card">
             <header className="flex flex-wrap items-center justify-between gap-3 border-b border-line px-5 py-4">
@@ -455,7 +479,32 @@ export default function ApplyCoordinator() {
             ))}
           </section>
 
-          {/* 04 — declaration + submit */}
+          {/* 04 — proof documents */}
+          <section className="card space-y-5 p-5 sm:p-6">
+            <div>
+              <p className="eyebrow mb-1">04 · Proof documents</p>
+              <h2 className="font-pixel text-[17px] tracking-[0.1em]">Back up your answers</h2>
+              <p className="mt-1 text-sm text-muted">Only you and the HOD can open these files.</p>
+            </div>
+            <ProofPicker
+              id="ca-achievementProofs"
+              label="Achievement proofs"
+              hint="Certificates, prizes, rankings or selections."
+              files={proofs.achievementProofs}
+              onChange={(list) => setProofs((p) => ({ ...p, achievementProofs: list }))}
+              disabled={submitting}
+            />
+            <ProofPicker
+              id="ca-experienceProofs"
+              label="Experience proofs"
+              hint="Volunteer or organiser certificates, letters, or posters naming you."
+              files={proofs.experienceProofs}
+              onChange={(list) => setProofs((p) => ({ ...p, experienceProofs: list }))}
+              disabled={submitting}
+            />
+          </section>
+
+          {/* 05 — declaration + submit */}
           <section className="card p-5 sm:p-6">
             <label className="flex cursor-pointer items-start gap-3">
               <input

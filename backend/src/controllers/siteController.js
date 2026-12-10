@@ -3,6 +3,7 @@ import { HttpError } from "../utils/httpError.js";
 import { SiteSetting } from "../models/SiteSetting.js";
 import { Event } from "../models/Event.js";
 import { isValidId } from "../utils/eventAccess.js";
+import { audit } from "../utils/audit.js";
 
 /*
  * Homepage flagship section.
@@ -56,5 +57,6 @@ export const updateFlagship = asyncHandler(async (req, res) => {
     },
     { upsert: true }
   );
+  await audit(req, { action: "site.flagship_updated", targetType: "site", targetLabel: "Homepage flagship", details: { eventId: eventId || null, title: clean(title, 120) } });
   return getFlagship(req, res);
 });

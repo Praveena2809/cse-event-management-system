@@ -37,6 +37,8 @@ export const guestWindowState = (subevent, now = new Date()) => {
   if (!g.enabled) return { open: false, state: "disabled", message: "Guest registration is not available for this event" };
   if (Number(subevent.entryFee) > 0)
     return { open: false, state: "disabled", message: "Guest registration is not available for paid events" };
+  if (subevent.team?.enabled)
+    return { open: false, state: "disabled", message: "Guest links are not available for team events" };
   if (g.opensAt && now < new Date(g.opensAt))
     return { open: false, state: "not_open", message: "Guest registration has not opened yet" };
   if ((g.closesAt && now > new Date(g.closesAt)) || new Date(subevent.endAt) < now)

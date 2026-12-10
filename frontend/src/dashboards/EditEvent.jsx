@@ -1,31 +1,77 @@
 import { useParams, useNavigate } from "react-router-dom";
+import { blockEnterSubmit } from "../utils/forms";
+import { STUDENT_YEARS, eligibilityLabel } from "../utils/year";
 import {
     useEffect,
     useState,
   } from "react";
   import toast from "react-hot-toast";
 import { EVENT_AUDIENCES } from "../utils/participantTypes";
+import TeamSettings from "../components/TeamSettings";
+import { assetUrl } from "../utils/media";
   import { api } from "../services/api";
-  
+
+// datetime-local wants the local wall-clock time (toISOString would give UTC
+// and shift every session by the time-zone offset on each save)
+const pad = (n) => String(n).padStart(2, "0");
+const toLocalInput = (d) => {
+  if (!d) return "";
+  const x = new Date(d);
+  if (Number.isNaN(x.getTime())) return "";
+  return `${x.getFullYear()}-${pad(x.getMonth() + 1)}-${pad(x.getDate())}T${pad(x.getHours())}:${pad(x.getMinutes())}`;
+};
+const toIso = (local) => (local ? new Date(local).toISOString() : "");
+const utcDay = (d) => new Date(d).toISOString().slice(0, 10);
+const MAX_DAYS = 30;
+const nextDay = (ymd) => {
+  if (!ymd) return undefined;
+  const d = new Date(`${ymd}T00:00:00Z`);
+  d.setUTCDate(d.getUTCDate() + 1);
+  return d.toISOString().slice(0, 10);
+};
+
+/** Problems that stop a save: { key: message }. */
+const findProblems = (form, subevents) => {
+  const out = {};
+  const n = /^\d+$/.test(String(form.numberOfDays)) ? Number(form.numberOfDays) : NaN;
+  if (!(n >= 1 && n <= MAX_DAYS)) out.numberOfDays = `Enter a number of days from 1 to ${MAX_DAYS}`;
+  form.eventDays.forEach((d, i) => {
+    if (!d) out[`day-${i}`] = `Choose day ${i + 1}`;
+    else if (i > 0 && form.eventDays[i - 1] && d <= form.eventDays[i - 1]) out[`day-${i}`] = `Day ${i + 1} must come after day ${i}`;
+  });
+  const days = new Set(form.eventDays.filter(Boolean));
+  subevents.forEach((s, i) => {
+    if (["rejected", "cancelled"].includes(s.status)) return;
+    if (!s.startAt || !s.endAt) out[`sub-${i}-endAt`] = "Choose the start and end time";
+    else if (new Date(s.endAt) <= new Date(s.startAt)) out[`sub-${i}-endAt`] = "The end time must be after the start time";
+    else if (days.size && (!days.has(s.startAt.slice(0, 10)) || !days.has(s.endAt.slice(0, 10)))) {
+      out[`sub-${i}-endAt`] = "This sub-event is not on one of the event days";
+    }
+  });
+  return out;
+};
+
   export default function CreateMainEvent() {
     const [form, setForm] = useState({
       name: "",
       description: "",
-      date: "",
+      numberOfDays: "1",
+      eventDays: [""],
       budgetEstimate: "",
       numberOfSubevents: "",
       miscNotesForHod: "",
       audience: "open",
-    
-     
     });
+    const [showErrors, setShowErrors] = useState(false);
   
     const [poster, setPoster] = useState(null);
     const [loading, setLoading] = useState(false);
     const { id } = useParams();
-    // approved events (edited directly by head coordinators/HOD) are saved, not resubmitted
+    // approved events (edited directly by head coordinators/HOD) are saved, not resubmitted;
+    // the admin corrects any event in place (the server decides, this only sets the wording)
     const [eventStatus, setEventStatus] = useState("");
-    const directEdit = ["approved", "cancel_requested"].includes(eventStatus);
+    const inAdmin = window.location.pathname.startsWith("/dashboard/admin");
+    const directEdit = inAdmin || ["approved", "cancel_requested"].includes(eventStatus);
 const navigate = useNavigate();
     const [venues, setVenues] =
     useState([]);
@@ -69,12 +115,22 @@ const navigate = useNavigate();
           );
       
           setEventStatus(data.event.status || "");
+          // older events have no day list: start from their date plus the
+          // days their sessions are on, so nothing already planned is lost
+          const liveSubs = (data.subevents || []).filter((x) => !["rejected", "cancelled"].includes(x.status));
+          const eventDays = data.event.eventDays?.length
+            ? data.event.eventDays.map(utcDay)
+            : [
+                ...new Set([
+                  ...(data.event.date ? [utcDay(data.event.date)] : []),
+                  ...liveSubs.flatMap((x) => [toLocalInput(x.startAt).slice(0, 10), toLocalInput(x.endAt).slice(0, 10)]).filter(Boolean),
+                ]),
+              ].sort();
           setForm({
             name: data.event.name || "",
             description: data.event.description || "",
-            date: data.event.date
-              ? data.event.date.split("T")[0]
-              : "",
+            numberOfDays: String(eventDays.length || 1),
+            eventDays: eventDays.length ? eventDays : [""],
             budgetEstimate:
               data.event.budgetEstimate || "",
             numberOfSubevents:
@@ -98,17 +154,8 @@ const navigate = useNavigate();
                 totalSessions: 1,
                 ...Object.fromEntries(Object.entries(s).filter(([, v]) => v !== null && v !== undefined)),
           
-                startAt: s.startAt
-                  ? new Date(s.startAt)
-                      .toISOString()
-                      .slice(0, 16)
-                  : "",
-          
-                endAt: s.endAt
-                  ? new Date(s.endAt)
-                      .toISOString()
-                      .slice(0, 16)
-                  : "",
+                startAt: toLocalInput(s.startAt),
+                endAt: toLocalInput(s.endAt),
           
                 certificateSettings:
                   s.certificateSettings || {
@@ -131,7 +178,7 @@ const navigate = useNavigate();
         venue: "",
         startAt: "",
         endAt: "",
-        eligibility: ["1", "2", "3", "4"],
+        eligibility: [...STUDENT_YEARS],
         maxParticipants: "",
         entryFee: "",
         eventManager: "",
@@ -146,39 +193,19 @@ const navigate = useNavigate();
   },
       },
     ]);
+    const problems = findProblems(form, subevents);
+    const setNumberOfDays = (value) =>
+      setForm((f) => {
+        const n = /^\d+$/.test(String(value)) ? Number(value) : NaN;
+        if (!(n >= 1 && n <= MAX_DAYS)) return { ...f, numberOfDays: value };
+        return { ...f, numberOfDays: value, eventDays: Array.from({ length: n }, (_, i) => f.eventDays[i] || "") };
+      });
     const onChange = (e) => {
       setForm((f) => ({
         ...f,
         [e.target.name]: e.target.value,
       }));
     };
-    const addSubevent = () => {
-      setSubevents((prev) => [
-        ...prev,
-        {
-          type: "workshop",
-          name: "",
-          description: "",
-          venue: "",
-          startAt: "",
-          endAt: "",
-          eligibility: ["1", "2", "3", "4"],
-          maxParticipants: "",
-          entryFee: "",
-          eventManager: "",
-          managerPhone: "",
-          prizePool: "",
-          poster: null,
-          totalSessions: 1,
-  
-  certificateSettings: {
-    mode: "attendance_once",
-    minimumPercentage: 80,
-  },
-        },
-      ]);
-    };
-    
     const updateSubevent =
       (
         index,
@@ -198,15 +225,6 @@ const navigate = useNavigate();
         );
       };
     
-    const removeSubevent =
-      (index) => {
-        setSubevents((prev) =>
-          prev.filter(
-            (_, i) =>
-              i !== index
-          )
-        );
-      };
       const checkAvailability =
       async (
         index
@@ -229,9 +247,9 @@ const navigate = useNavigate();
           } =
             await api.get(
               `/venues/availability?venueId=${s.venue}&startAt=${encodeURIComponent(
-                s.startAt
+                toIso(s.startAt)
               )}&endAt=${encodeURIComponent(
-                s.endAt
+                toIso(s.endAt)
               )}`
             );
     
@@ -265,12 +283,23 @@ const navigate = useNavigate();
       };
     const onSubmit = async (e) => {
       e.preventDefault();
+      const problems = findProblems(form, subevents);
+      const keys = Object.keys(problems);
+      if (keys.length) {
+        // nothing is cleared: show what to fix
+        setShowErrors(true);
+        toast.error(problems[keys[0]]);
+        document.getElementById(`f-${keys[0]}`)?.scrollIntoView({ behavior: "smooth", block: "center" });
+        return;
+      }
       setLoading(true);
   
       try {
         const fd = new FormData();
   
         Object.entries(form).forEach(([k, v]) => {
+          // the day list is sent as JSON; the sub-event count follows the sessions
+          if (["eventDays", "numberOfSubevents", "posterUrl", "date"].includes(k)) return;
           if (k === "certificateSettings") {
             fd.append(
               "certificateSettings",
@@ -283,15 +312,19 @@ const navigate = useNavigate();
         const cleanedSubevents =
         subevents.map((s, index) => ({
           ...s,
+          startAt: toIso(s.startAt),
+          endAt: toIso(s.endAt),
           poster: s.poster
             ? `subeventPoster-${index}`
             : null,
+          team: s.type === "competitive" ? s.team : { enabled: false },
         }));
       
       fd.append(
         "subevents",
         JSON.stringify(cleanedSubevents)
       );
+      fd.append("eventDays", JSON.stringify(form.eventDays));
       subevents.forEach((s, index) => {
         if (s.poster) {
           fd.append(
@@ -324,7 +357,7 @@ const navigate = useNavigate();
           // approved events stay approved after a direct edit
           const inHead = window.location.pathname.startsWith("/dashboard/head-coordinator");
           toast.success(
-            editedEvent?.status === "approved"
+            inAdmin || editedEvent?.status === "approved"
               ? notified
                 ? `Event updated — ${notified} registered participant(s) notified`
                 : "Event updated"
@@ -332,13 +365,18 @@ const navigate = useNavigate();
           );
 
           navigate(
-            inHead ? "/dashboard/head-coordinator/events" : "/dashboard/coordinator/my-events"
+            inAdmin
+              ? "/dashboard/admin/manage-events"
+              : inHead
+                ? "/dashboard/head-coordinator/events"
+                : "/dashboard/coordinator/my-events"
           );
   
         setForm({
           name: "",
           description: "",
-          date: "",
+          numberOfDays: "1",
+          eventDays: [""],
           budgetEstimate: "",
           numberOfSubevents: "",
           miscNotesForHod: "",
@@ -349,7 +387,7 @@ const navigate = useNavigate();
       } catch (err) {
         toast.error(
           err?.response?.data?.message ||
-            "Failed to create event"
+            "Failed to save the event"
         );
       } finally {
         setLoading(false);
@@ -363,12 +401,15 @@ const navigate = useNavigate();
         </h3>
         {directEdit && (
           <p className="text-sm text-muted">
-            This event is approved. Your changes apply immediately and it stays approved.
+            {inAdmin
+              ? "Your changes apply immediately. The event keeps its current status."
+              : "This event is approved. Your changes apply immediately and it stays approved."}
           </p>
         )}
   
         <form
           onSubmit={onSubmit}
+          onKeyDown={blockEnterSubmit}
           className="grid gap-4 md:grid-cols-2"
         >
           {/* Event Name */}
@@ -479,20 +520,46 @@ const navigate = useNavigate();
 
   
 
-          {/* Date */}
-          <div>
-            <label className="field-label">
-              Date
-            </label>
-  
-            <input
-              type="date"
-              name="date"
-              value={form.date}
-              onChange={onChange}
-              className="input mt-1 w-full"
-              required
-            />
+          {/* Days */}
+          <div className="border border-line p-4 md:col-span-2">
+            <div className="grid gap-4 md:grid-cols-[220px_1fr]">
+              <div>
+                <label htmlFor="f-numberOfDays" className="field-label">
+                  Number of days
+                </label>
+                <input
+                  id="f-numberOfDays"
+                  type="number"
+                  min={1}
+                  max={MAX_DAYS}
+                  value={form.numberOfDays}
+                  onChange={(e) => setNumberOfDays(e.target.value)}
+                  className="input mt-1 w-full"
+                />
+                {showErrors && problems.numberOfDays && <p className="field-error">{problems.numberOfDays}</p>}
+              </div>
+              <div>
+                <p className="field-label">Exact days</p>
+                <div className="mt-1 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                  {form.eventDays.map((d, i) => (
+                    <div key={i}>
+                      <label htmlFor={`f-day-${i}`} className="font-mono text-[11px] uppercase tracking-[0.14em] text-muted">
+                        Day {i + 1}
+                      </label>
+                      <input
+                        id={`f-day-${i}`}
+                        type="date"
+                        value={d}
+                        min={i > 0 ? nextDay(form.eventDays[i - 1]) : undefined}
+                        onChange={(e) => setForm((f) => ({ ...f, eventDays: f.eventDays.map((x, j) => (j === i ? e.target.value : x)) }))}
+                        className="input mt-1 w-full"
+                      />
+                      {(showErrors || (d && i > 0)) && problems[`day-${i}`] && <p className="field-error">{problems[`day-${i}`]}</p>}
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </div>
           </div>
   
           {/* Budget */}
@@ -518,11 +585,11 @@ const navigate = useNavigate();
   
             <input
               type="number"
-              name="numberOfSubevents"
-              value={form.numberOfSubevents}
-              onChange={onChange}
-              className="input mt-1 w-full"
+              value={subevents.filter((x) => !["rejected", "cancelled"].includes(x.status)).length}
+              readOnly
+              className="input mt-1 w-full opacity-70"
             />
+            <p className="field-hint">Add more sub-events from My Events after saving.</p>
           </div>
   
   
@@ -535,7 +602,7 @@ const navigate = useNavigate();
             {form.posterUrl && (
   <div className="mb-2">
     <img
-      src={`http://localhost:8000${form.posterUrl}`}
+      src={assetUrl(form.posterUrl)}
       alt="Poster"
       className="h-32 rounded"
     />
@@ -576,13 +643,7 @@ const navigate = useNavigate();
         Initial Subevents
       </h4>
   
-      <button
-        type="button"
-        onClick={addSubevent}
-        className="btn btn-success"
-      >
-        + Add Subevent
-      </button>
+      <span className="text-xs text-muted">To add a sub-event, use “Add sub-event” on My Events.</span>
     </div>
   
     <div className="mt-4 space-y-4">
@@ -598,20 +659,6 @@ const navigate = useNavigate();
                 {index + 1}
               </h5>
   
-              {subevents.length >
-                1 && (
-                <button
-                  type="button"
-                  onClick={() =>
-                    removeSubevent(
-                      index
-                    )
-                  }
-                  className="text-danger"
-                >
-                  Remove
-                </button>
-              )}
             </div>
   {/* 
             <input
@@ -784,8 +831,10 @@ const navigate = useNavigate();
     </label>
   
     <input
+      id={`f-sub-${index}-endAt`}
       type="datetime-local"
       value={s.endAt}
+      min={s.startAt || undefined}
       onChange={(e) =>
         updateSubevent(
           index,
@@ -795,6 +844,9 @@ const navigate = useNavigate();
       }
       className="input mt-1 w-full"
     />
+    {problems[`sub-${index}-endAt`] && (showErrors || (s.startAt && s.endAt)) && (
+      <p className="field-error">{problems[`sub-${index}-endAt`]}</p>
+    )}
   </div>
   {/* <div className="md:col-span-2">
     <button
@@ -971,7 +1023,7 @@ const navigate = useNavigate();
       Eligible Years
     </label>
   
-    {["1", "2", "3", "4"].map((year) => (
+    {STUDENT_YEARS.map((year) => (
     <label key={year} className="flex gap-2">
       <input
         type="checkbox"
@@ -994,7 +1046,7 @@ const navigate = useNavigate();
           }
         }}
       />
-      Year {year}
+      {eligibilityLabel(year)}
     </label>
   ))}
   </div>
@@ -1183,6 +1235,9 @@ const navigate = useNavigate();
       className="input mt-1 w-full"
     />
   </div>
+  {s.type === "competitive" && (
+    <TeamSettings idPrefix={`edit-team-${index}`} value={s.team} onChange={(t) => updateSubevent(index, "team", t)} />
+  )}
   <div className="md:col-span-2">
     <label className="field-label">
       Prize Pool
@@ -1208,7 +1263,7 @@ const navigate = useNavigate();
   {s.posterUrl && (
     <div className="mb-2">
       <img
-        src={`http://localhost:8000${s.posterUrl}`}
+        src={assetUrl(s.posterUrl)}
         alt="Subevent Poster"
         className="h-24 rounded"
       />

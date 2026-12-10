@@ -1,6 +1,6 @@
 import { test, before, after } from "node:test";
 import assert from "node:assert/strict";
-import { setupSuite, subeventPayload, inDays } from "./helpers.js";
+import { setupSuite, subeventPayload, inDays, daysFor } from "./helpers.js";
 
 let ctx, hod, faculty, otherFaculty, participant, coordinator;
 
@@ -18,6 +18,8 @@ const proposal = (subs = [subeventPayload()]) => ({
   name: "AI Week",
   description: "Proposal",
   date: inDays(7),
+  numberOfSubevents: subs.length,
+  ...daysFor(subs),
   subevents: JSON.stringify(subs),
 });
 

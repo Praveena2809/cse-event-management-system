@@ -7,6 +7,7 @@ import { sendEmail } from "./email.js";
 import { ACTIVE_REGISTRATION_STATUSES } from "./eventAccess.js";
 import { eventChangedTemplate } from "../templates/emailTemplates.js";
 import { AUDIENCE_LABELS } from "./eligibility.js";
+import { pushToUsers } from "./webPush.js";
 
 /**
  * EVENT CHANGE LOG + REGISTRANT NOTIFICATIONS
@@ -171,6 +172,11 @@ export const notifyRegistrants = async ({ event, changes, user }) => {
     event: event._id,
     createdBy: user._id,
   });
+
+  pushToUsers(
+    [...new Set(regs.filter((r) => !r.isGuest && r.participant?._id).map((r) => String(r.participant._id)))],
+    { title: `Update: ${event.name}`.slice(0, 120), body: lines.join("; ").slice(0, 180), url: "/dashboard/participant/registrations", tag: `event-${event._id}` }
+  ).catch(() => {});
 
   if (emails.length) {
     const html = eventChangedTemplate({ eventName: event.name, lines, editorName: user.name });

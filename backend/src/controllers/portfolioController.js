@@ -77,7 +77,14 @@ export const buildPortfolio = async (user) => {
     name: user.name,
     department: user.department || "CSE",
     collegeName: user.collegeName || "",
-    yearLabel: user.year === PASSED_OUT ? "Alumni" : user.year ? `Year ${user.year}` : "",
+    yearLabel:
+      user.year === PASSED_OUT
+        ? "Alumni"
+        : user.year === "other"
+          ? "PG / M.Sc / Research scholar"
+          : user.year
+            ? `Year ${user.year}`
+            : "",
     headline: user.portfolio?.headline || "",
     roles: [
       ...(["coordinator", "head_coordinator"].includes(user.role) || organised ? ["Event coordinator"] : []),

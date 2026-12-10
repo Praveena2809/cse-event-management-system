@@ -12,6 +12,7 @@ import { api } from "../services/api";
 import PageHeader from "../components/ui/PageHeader";
 import Stat from "../components/ui/Stat";
 import Modal from "../components/ui/Modal";
+import { ProofList } from "../components/ProofFiles";
 import StatusBadge from "../components/ui/StatusBadge";
 import EmptyState from "../components/ui/EmptyState";
 import { Skeleton, SkeletonList } from "../components/ui/Skeleton";
@@ -183,6 +184,14 @@ function ReviewModal({ id, onClose, onReviewed }) {
           <Block label="Why they want to be a coordinator">{app.motivation}</Block>
           <Block label="Previous event organising experience">{app.previousExperience}</Block>
           {app.additionalInfo && <Block label="Additional information">{app.additionalInfo}</Block>}
+          <div className="grid gap-6 sm:grid-cols-2">
+            <Block label="Achievement proofs">
+              <ProofList applicationId={app._id} files={app.achievementProofs} emptyText="No achievement proofs attached" />
+            </Block>
+            <Block label="Experience proofs">
+              <ProofList applicationId={app._id} files={app.experienceProofs} emptyText="No experience proofs attached" />
+            </Block>
+          </div>
 
           {app.status !== "pending" && (
             <div className="border-t border-line pt-5">
@@ -357,7 +366,14 @@ export default function CoordinatorApplications() {
                       <td className="font-medium text-fg">{a.name}</td>
                       <td className="font-mono text-[13px]">{a.registerNumber || "—"}</td>
                       <td>{yearLabel(a.year, { short: true })}</td>
-                      <td>{a.position || <span className="text-faint">Legacy application</span>}</td>
+                      <td>
+                        {a.position || <span className="text-faint">Legacy application</span>}
+                        {(a.achievementProofs?.length || 0) + (a.experienceProofs?.length || 0) > 0 && (
+                          <span className="meta ml-2" title="Proof documents attached">
+                            📎 {(a.achievementProofs?.length || 0) + (a.experienceProofs?.length || 0)}
+                          </span>
+                        )}
+                      </td>
                       <td className="font-mono text-[13px] tabular-nums">{fmtDate(a.appliedAt)}</td>
                       <td>
                         <StatusBadge status={a.status} />

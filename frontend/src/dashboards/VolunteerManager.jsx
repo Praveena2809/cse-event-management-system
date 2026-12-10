@@ -10,6 +10,7 @@ import StatusBadge from "../components/ui/StatusBadge";
 import { SkeletonList } from "../components/ui/Skeleton";
 import { confirmDialog } from "../utils/confirm";
 import { fmtDate, fmtDateTime, fmtTime } from "../utils/format";
+import { yearLabel } from "../utils/year";
 
 const EMPTY = { eventId: "", title: "", description: "", location: "", startAt: "", endAt: "", capacity: 5 };
 
@@ -108,9 +109,33 @@ function SlotForm({ events, onClose, onSaved }) {
   );
 }
 
+const APPROVAL_TABS = [
+  ["pending", "Waiting"],
+  ["approved", "Accepted"],
+  ["rejected", "Not accepted"],
+];
+
+const TASKS = [
+  ["attendance", "Take attendance", "Tick participants present and scan QR codes for this event"],
+  ["certificates", "Make certificates", "Design this event's certificate template"],
+];
+
+function Detail({ label, value }) {
+  if (!value) return null;
+  return (
+    <div className="min-w-0">
+      <dt className="text-[10.5px] uppercase tracking-wider text-muted">{label}</dt>
+      <dd className="text-sm text-fg-2 [overflow-wrap:anywhere]">{value}</dd>
+    </div>
+  );
+}
+
 function SignupsModal({ slot, onClose, onChanged }) {
   const [state, setState] = useState({ loading: true, signups: [] });
+  const [tab, setTab] = useState("pending");
   const [hours, setHours] = useState({});
+  const [tasks, setTasks] = useState({}); // signup id -> unsaved task list
+  const [busy, setBusy] = useState("");
 
   const load = useCallback(
     () =>
@@ -124,93 +149,247 @@ function SignupsModal({ slot, onClose, onChanged }) {
     load();
   }, [load]);
 
-  const mark = async (s, status) => {
+  const run = async (key, fn, success) => {
+    setBusy(key);
     try {
-      await api.patch(`/volunteers/signups/${s._id}`, { status, ...(status === "completed" && hours[s._id] ? { hours: Number(hours[s._id]) } : {}) });
-      toast.success(status === "completed" ? `${s.user?.name} marked as completed` : status === "no_show" ? "Marked as no-show" : "Reset");
+      await fn();
+      if (success) toast.success(success);
       await load();
       onChanged();
+      return true;
     } catch (err) {
-      toast.error(err?.response?.data?.message || "Could not update");
+      toast.error(err?.response?.data?.message || "Could not update", { duration: 6000 });
+      return false;
+    } finally {
+      setBusy("");
     }
   };
 
+  const review = (s, decision) =>
+    run(
+      `${s._id}:review`,
+      () => api.patch(`/volunteers/signups/${s._id}/review`, { decision }),
+      decision === "approved" ? `${s.user?.name} accepted` : `${s.user?.name} not accepted`
+    );
+
+  const mark = (s, status) =>
+    run(
+      `${s._id}:mark`,
+      () => api.patch(`/volunteers/signups/${s._id}`, { status, ...(status === "completed" && hours[s._id] ? { hours: Number(hours[s._id]) } : {}) }),
+      status === "completed" ? `${s.user?.name} marked as completed` : status === "no_show" ? "Marked as no-show" : "Reset"
+    );
+
+  const saveTasks = async (s) => {
+    const ok = await run(
+      `${s._id}:tasks`,
+      () => api.put(`/volunteers/signups/${s._id}/tasks`, { tasks: tasks[s._id] }),
+      `Tasks saved for ${s.user?.name}`
+    );
+    if (ok)
+      setTasks((t) => {
+        const next = { ...t };
+        delete next[s._id];
+        return next;
+      });
+  };
+
+  const remove = async (s) => {
+    const done = s.status === "completed";
+    const ok = await confirmDialog(
+      `Remove ${s.user?.name} from "${slot.title}"? Their request${s.tasks?.length ? " and tasks" : ""} will be deleted${
+        done ? ", and their volunteer certificate will stop working" : ""
+      }. They can ask to volunteer again.`,
+      { title: "Remove volunteer", confirmLabel: "Remove", tone: "danger" }
+    );
+    if (ok) run(`${s._id}:remove`, () => api.delete(`/volunteers/signups/${s._id}`), `${s.user?.name} removed`);
+  };
+
   const defaultHours = Math.round(((new Date(slot.endAt) - new Date(slot.startAt)) / 3600000) * 2) / 2;
+  const accepted = state.signups.filter((s) => s.approval === "approved").length;
+  const full = accepted >= slot.capacity;
+  const shown = state.signups.filter((s) => s.approval === tab);
+  const isBusy = (s) => busy.startsWith(`${s._id}:`);
 
   return (
     <Modal open onClose={onClose} size="lg" title={`volunteers // ${slot.title}`}>
-      <p className="mb-4 text-sm text-muted">
-        {fmtDateTime(slot.startAt)} – {fmtTime(slot.endAt)} · {state.signups.length} / {slot.capacity} signed up. Mark volunteers as completed after the slot;
-        they can then download a volunteer certificate.
+      <p className="mb-3 text-sm text-muted">
+        {fmtDateTime(slot.startAt)} – {fmtTime(slot.endAt)} · <b className="text-fg">{accepted}</b> of {slot.capacity} places filled. Accept or reject each
+        request, give accepted volunteers tasks, and mark them completed after the slot so they can download a volunteer certificate.
       </p>
+
+      <div className="mb-3 flex flex-wrap gap-2" role="group" aria-label="Show requests">
+        {APPROVAL_TABS.map(([key, label]) => (
+          <button
+            key={key}
+            type="button"
+            aria-pressed={tab === key}
+            onClick={() => setTab(key)}
+            className={`chip ${tab === key ? "is-active" : ""}`}
+          >
+            {label} ({state.signups.filter((s) => s.approval === key).length})
+          </button>
+        ))}
+      </div>
+
       {state.loading ? (
         <SkeletonList rows={3} />
       ) : state.error ? (
         <p className="text-sm text-danger">{state.error}</p>
       ) : !state.signups.length ? (
-        <p className="text-sm text-muted">Nobody has signed up yet.</p>
+        <p className="text-sm text-muted">Nobody has asked to volunteer yet.</p>
+      ) : !shown.length ? (
+        <p className="text-sm text-muted">No one here.</p>
       ) : (
-        <div className="overflow-x-auto border border-line">
-          <table className="table-x min-w-[640px]">
-            <thead>
-              <tr>
-                <th>Volunteer</th>
-                <th>Status</th>
-                <th>Hours</th>
-                <th className="text-right">Mark</th>
-              </tr>
-            </thead>
-            <tbody>
-              {state.signups.map((s) => (
-                <tr key={s._id}>
-                  <td>
-                    <p className="text-fg">{s.user?.name}</p>
-                    <p className="font-mono text-[11.5px] text-muted">{s.user?.registerNumber || s.user?.email}</p>
-                  </td>
-                  <td>
-                    <StatusBadge status={s.status} />
-                  </td>
-                  <td>
-                    {s.status === "completed" ? (
-                      <span className="font-mono tabular-nums">{s.hours} h</span>
-                    ) : (
-                      <input
-                        type="number"
-                        min={0.5}
-                        max={24}
-                        step={0.5}
-                        aria-label={`Hours for ${s.user?.name}`}
-                        placeholder={String(defaultHours)}
-                        value={hours[s._id] ?? ""}
-                        onChange={(e) => setHours((h) => ({ ...h, [s._id]: e.target.value }))}
-                        className="input input-sm w-20"
-                      />
+        <ul className="space-y-3" aria-label="Volunteer requests">
+          {shown.map((s) => {
+            const u = s.user || {};
+            const draft = tasks[s._id];
+            const current = draft ?? s.tasks ?? [];
+            const tasksDirty = draft !== undefined && [...draft].sort().join() !== [...(s.tasks || [])].sort().join();
+            return (
+              <li key={s._id} className="card p-4">
+                <div className="flex flex-wrap items-start justify-between gap-3">
+                  <div className="min-w-0">
+                    <p className="text-base font-semibold text-fg">{u.name || "Former student"}</p>
+                    <p className="text-xs text-muted">
+                      Asked {fmtDateTime(s.createdAt)}
+                      {s.reviewedBy?.name && s.approval !== "pending" ? ` · ${s.approval === "approved" ? "accepted" : "not accepted"} by ${s.reviewedBy.name}` : ""}
+                    </p>
+                  </div>
+                  <div className="flex flex-wrap items-center gap-2">
+                    {s.approval === "approved" && s.status !== "signed_up" && <StatusBadge status={s.status} />}
+                    {s.approval === "pending" && (
+                      <>
+                        <button
+                          type="button"
+                          className="btn btn-success btn-sm"
+                          disabled={isBusy(s) || full}
+                          title={full ? "All places are filled" : undefined}
+                          onClick={() => review(s, "approved")}
+                        >
+                          Accept
+                        </button>
+                        <button type="button" className="btn btn-ghost btn-sm" disabled={isBusy(s)} onClick={() => review(s, "rejected")}>
+                          Reject
+                        </button>
+                      </>
                     )}
-                  </td>
-                  <td>
-                    <div className="flex justify-end gap-1.5">
-                      {s.status !== "completed" && (
-                        <button type="button" className="btn btn-success btn-sm" onClick={() => mark(s, "completed")}>
-                          Completed
-                        </button>
-                      )}
-                      {s.status === "signed_up" && (
-                        <button type="button" className="btn btn-ghost btn-sm" onClick={() => mark(s, "no_show")}>
-                          No-show
-                        </button>
+                    {s.approval === "rejected" && (
+                      <button
+                        type="button"
+                        className="btn btn-success btn-sm"
+                        disabled={isBusy(s) || full}
+                        title={full ? "All places are filled" : undefined}
+                        onClick={() => review(s, "approved")}
+                      >
+                        Accept instead
+                      </button>
+                    )}
+                    {s.approval === "approved" && s.status === "signed_up" && (
+                      <button type="button" className="btn btn-ghost btn-sm" disabled={isBusy(s)} onClick={() => review(s, "rejected")}>
+                        Reject
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      className="btn btn-ghost btn-icon btn-sm text-danger"
+                      aria-label={`Remove ${u.name}`}
+                      title="Remove volunteer"
+                      disabled={isBusy(s)}
+                      onClick={() => remove(s)}
+                    >
+                      <TrashIcon className="h-4 w-4" />
+                    </button>
+                  </div>
+                </div>
+
+                <dl className="mt-3 grid grid-cols-2 gap-x-4 gap-y-2 sm:grid-cols-3">
+                  <Detail label="Register no." value={u.registerNumber} />
+                  <Detail label="Department" value={u.department} />
+                  <Detail label="Year" value={u.year ? [yearLabel(u.year), u.section && `Sec ${u.section}`].filter(Boolean).join(" · ") : null} />
+                  <Detail label="College" value={u.participantType && !["ceg_cse", "ceg_other"].includes(u.participantType) ? u.collegeName : null} />
+                  <Detail label="Phone" value={u.phone} />
+                  <div className="col-span-2 min-w-0">
+                    <Detail label="Email" value={u.email} />
+                  </div>
+                </dl>
+
+                {s.approval === "approved" && (
+                  <div className="mt-4 grid gap-4 border-t border-line pt-3 md:grid-cols-2">
+                    <fieldset>
+                      <legend className="field-label">Tasks for this event</legend>
+                      <div className="mt-1 space-y-1.5">
+                        {TASKS.map(([key, label, hint]) => (
+                          <label key={key} className="flex items-start gap-2 text-sm">
+                            <input
+                              type="checkbox"
+                              className="mt-1"
+                              checked={current.includes(key)}
+                              onChange={(e) =>
+                                setTasks((t) => ({
+                                  ...t,
+                                  [s._id]: e.target.checked ? [...current, key] : current.filter((x) => x !== key),
+                                }))
+                              }
+                            />
+                            <span>
+                              <span className="text-fg">{label}</span>
+                              <span className="block text-xs text-muted">{hint}</span>
+                            </span>
+                          </label>
+                        ))}
+                      </div>
+                      <button
+                        type="button"
+                        className="btn btn-primary btn-sm mt-2"
+                        disabled={!tasksDirty || isBusy(s)}
+                        onClick={() => saveTasks(s)}
+                      >
+                        {busy === `${s._id}:tasks` ? "Saving…" : "Save tasks"}
+                      </button>
+                    </fieldset>
+
+                    <div>
+                      <p className="field-label">After the slot</p>
+                      {s.status === "completed" ? (
+                        <p className="mt-1 text-sm text-fg-2">
+                          Completed · <span className="font-mono tabular-nums">{s.hours} h</span>
+                        </p>
+                      ) : s.status === "no_show" ? (
+                        <p className="mt-1 text-sm text-fg-2">Marked as no-show</p>
+                      ) : (
+                        <div className="mt-1 flex items-center gap-2">
+                          <input
+                            type="number"
+                            min={0.5}
+                            max={24}
+                            step={0.5}
+                            aria-label={`Hours for ${u.name}`}
+                            placeholder={`${defaultHours} h`}
+                            value={hours[s._id] ?? ""}
+                            onChange={(e) => setHours((h) => ({ ...h, [s._id]: e.target.value }))}
+                            className="input input-sm w-24"
+                          />
+                          <button type="button" className="btn btn-success btn-sm" disabled={isBusy(s)} onClick={() => mark(s, "completed")}>
+                            Completed
+                          </button>
+                          <button type="button" className="btn btn-ghost btn-sm" disabled={isBusy(s)} onClick={() => mark(s, "no_show")}>
+                            No-show
+                          </button>
+                        </div>
                       )}
                       {s.status !== "signed_up" && (
-                        <button type="button" className="btn btn-ghost btn-sm" onClick={() => mark(s, "signed_up")}>
+                        <button type="button" className="btn btn-ghost btn-sm mt-2" disabled={isBusy(s)} onClick={() => mark(s, "signed_up")}>
                           Undo
                         </button>
                       )}
                     </div>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+                  </div>
+                )}
+              </li>
+            );
+          })}
+        </ul>
       )}
     </Modal>
   );
@@ -235,7 +414,7 @@ export default function VolunteerManager() {
   }, [load]);
 
   const remove = async (slot) => {
-    if (!(await confirmDialog(`Delete the "${slot.title}" slot? Volunteers who signed up lose their place.`, { title: "Delete slot", confirmLabel: "Delete", tone: "danger" })))
+    if (!(await confirmDialog(`Delete the "${slot.title}" slot? Its volunteers lose their place and any tasks.`, { title: "Delete slot", confirmLabel: "Delete", tone: "danger" })))
       return;
     try {
       await api.delete(`/volunteers/slots/${slot._id}`);
@@ -255,7 +434,7 @@ export default function VolunteerManager() {
         index="//"
         eyebrow="Operations"
         title="Volunteers"
-        description="Post volunteer slots for your events, see who signed up, and mark them completed so they can download a volunteer certificate."
+        description="Post volunteer slots, accept or reject students who ask to help, give accepted volunteers attendance or certificate tasks, and mark them completed so they can download a volunteer certificate."
         actions={
           <button type="button" className="btn btn-primary btn-sm" onClick={() => setCreating(true)} disabled={!openEvents.length}>
             <PlusIcon className="h-4 w-4" aria-hidden="true" />
@@ -288,10 +467,11 @@ export default function VolunteerManager() {
                   </div>
                   <div className="flex items-center gap-2">
                     <span className="meta">
-                      {s.taken}/{s.capacity} signed up{s.completed ? ` · ${s.completed} completed` : ""}
+                      {s.taken}/{s.capacity} accepted{s.completed ? ` · ${s.completed} completed` : ""}
                     </span>
+                    {s.pending > 0 && <span className="badge badge-warn">{s.pending} waiting</span>}
                     <button type="button" className="btn btn-ghost btn-sm" onClick={() => setViewing(s)}>
-                      Volunteers
+                      Volunteers &amp; requests
                     </button>
                     <button type="button" className="btn btn-ghost btn-icon btn-sm text-danger" aria-label={`Delete ${s.title}`} onClick={() => remove(s)}>
                       <TrashIcon className="h-4 w-4" />

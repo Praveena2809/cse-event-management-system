@@ -95,7 +95,7 @@ const subeventSchema =
 
       eligibility: {
         type: [String],
-        default: ["1", "2", "3", "4"],
+        default: ["1", "2", "3", "4", "other"],
       },
 
       maxParticipants: {
@@ -287,6 +287,15 @@ certificateSettings: {
             .ObjectId,
         ref: "User",
         required: true,
+      },
+
+      // Team competitions: one leader registers the whole team (and pays
+      // one entry fee); every member gets their own registration, QR,
+      // attendance and certificate. Capacity counts people.
+      team: {
+        enabled: { type: Boolean, default: false },
+        minSize: { type: Number, default: 2, min: 1, max: 20 },
+        maxSize: { type: Number, default: 4, min: 1, max: 20 },
       },
 
       // mirrors the parent event's soft deletion (frees the venue slot)

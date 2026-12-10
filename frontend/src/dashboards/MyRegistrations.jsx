@@ -346,6 +346,39 @@ export default function MyRegistrations() {
     }
   };
 
+  const [roster, setRoster] = useState({});
+  const showTeam = async (r) => {
+    if (roster[r._id]) {
+      setRoster((x) => ({ ...x, [r._id]: null }));
+      return;
+    }
+    try {
+      const { data } = await api.get(`/registrations/team/${r._id}`);
+      setRoster((x) => ({ ...x, [r._id]: data }));
+    } catch (err) {
+      toast.error(err?.response?.data?.message || "Could not load the team");
+    }
+  };
+
+  const cancelTeam = async (r) => {
+    const ok = await confirmDialog(`Cancel team ${r.team.name} for ${r.subevent?.name}? Every member loses their place.`, {
+      title: "Cancel team",
+      confirmLabel: "Cancel team",
+      tone: "danger",
+    });
+    if (!ok) return;
+    setBusyId(r._id);
+    try {
+      const { data } = await api.patch(`/registrations/team/${r._id}/cancel`);
+      toast.success(data.message);
+      await load();
+    } catch (err) {
+      toast.error(err?.response?.data?.message || "Could not cancel the team");
+    } finally {
+      setBusyId(null);
+    }
+  };
+
   const cancel = async (r) => {
     const waitlisted = r.status === "waitlisted";
     const ok = await confirmDialog(
@@ -522,8 +555,29 @@ export default function MyRegistrations() {
                       Position #{r.waitlistPosition} — you'll be moved in automatically if a place opens up
                     </span>
                   )}
-                  {r.status === "payment_pending" && <span>Pay the entry fee to confirm your place</span>}
+                  {r.status === "payment_pending" && (
+                    <span>{r.team && !r.team.isLeader ? "Waiting for your team leader to pay" : "Pay the entry fee to confirm your place"}</span>
+                  )}
+                  {r.team?.name && (
+                    <button type="button" className="badge badge-accent" onClick={() => showTeam(r)} aria-expanded={!!roster[r._id]}>
+                      Team {r.team.name}
+                      {r.team.isLeader ? " · leader" : ""} ▾
+                    </button>
+                  )}
                 </p>
+                {roster[r._id] && (
+                  <ul className="mt-2 border border-line p-2 text-[13px]">
+                    {roster[r._id].members.map((m, i) => (
+                      <li key={i} className="flex justify-between gap-3 py-0.5">
+                        <span className="text-fg">
+                          {m.name}
+                          {m.leader ? " (leader)" : ""}
+                        </span>
+                        <span className="font-mono text-[11.5px] text-muted">{m.registerNumber || m.status.replace(/_/g, " ")}</span>
+                      </li>
+                    ))}
+                  </ul>
+                )}
 
                 {/* Certificate & workshop test eligibility */}
                 <div className="mt-2">
@@ -533,12 +587,17 @@ export default function MyRegistrations() {
                 </div>
 
                 <div className="mt-3 flex flex-wrap gap-2">
-                  {r.status === "payment_pending" && (
+                  {r.status === "payment_pending" && (!r.team || r.team.isLeader) && (
                     <button type="button" onClick={() => payNow(r)} disabled={busyId === r._id} className="btn btn-primary btn-sm">
-                      Pay now
+                      Pay now{r.team ? " (whole team)" : ""}
                     </button>
                   )}
-                  {CANCELLABLE.includes(r.status) && !started(r) && (
+                  {r.team?.isLeader && ["registered", "payment_pending"].includes(r.status) && !started(r) && (
+                    <button type="button" onClick={() => cancelTeam(r)} disabled={busyId === r._id} className="btn btn-ghost btn-sm text-danger">
+                      Cancel team
+                    </button>
+                  )}
+                  {!r.team && CANCELLABLE.includes(r.status) && !started(r) && (
                     <button type="button" onClick={() => cancel(r)} disabled={busyId === r._id} className="btn btn-ghost btn-sm text-danger">
                       {r.status === "waitlisted" ? "Leave waitlist" : "Cancel registration"}
                     </button>

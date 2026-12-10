@@ -413,3 +413,72 @@ export const sessionReminderTemplate = ({ name, subeventName, eventName, startAt
     ${url ? `<p><a href="${escapeHtml(url)}">View your registration</a></p>` : ""}
     <p style="color:#888; font-size:12px;">CSE Department · College of Engineering Guindy, Anna University</p>
   </div>`;
+
+const FOOT = `<p style="color:#888; font-size:12px;">CSE Department · College of Engineering Guindy, Anna University</p>`;
+
+export const advisorRequestTemplate = ({ advisorName, eventName, coordinatorName, url, resubmitted }) => `
+  <div style="font-family: Arial, sans-serif; padding:20px; color:#111;">
+    <h2>${resubmitted ? "Proposal resubmitted" : "Sign-off requested"}: ${escapeHtml(eventName)}</h2>
+    <p>Hello <b>${escapeHtml(advisorName)}</b>,</p>
+    <p>${escapeHtml(coordinatorName)} has named you as the faculty advisor for <b>${escapeHtml(eventName)}</b>.
+    Please review the proposal and endorse it or ask for changes. It reaches the HOD once you endorse it.</p>
+    ${url ? `<p><a href="${escapeHtml(url)}">Review the proposal</a></p>` : ""}
+    ${FOOT}
+  </div>`;
+
+export const advisorDecisionTemplate = ({ name, eventName, advisorName, endorsed, remarks, url }) => `
+  <div style="font-family: Arial, sans-serif; padding:20px; color:#111;">
+    <h2>${endorsed ? "Endorsed" : "Changes requested"}: ${escapeHtml(eventName)}</h2>
+    <p>Hello <b>${escapeHtml(name)}</b>,</p>
+    <p>${escapeHtml(advisorName)} ${endorsed ? "endorsed your proposal. It is now with the HOD for approval." : "asked for changes before the proposal goes to the HOD."}</p>
+    ${remarks ? hcBox(`<p style="margin:0;"><b>Remarks:</b> ${escapeHtml(remarks)}</p>`) : ""}
+    ${url ? `<p><a href="${escapeHtml(url)}">Open My Events</a></p>` : ""}
+    ${FOOT}
+  </div>`;
+
+export const teamRegistrationTemplate = ({ name, leaderName, teamName, subeventName, eventName, needsPayment, url }) => `
+  <div style="font-family: Arial, sans-serif; padding:20px; color:#111;">
+    <h2>You're on team ${escapeHtml(teamName)}</h2>
+    <p>Hello <b>${escapeHtml(name)}</b>,</p>
+    <p>${escapeHtml(leaderName)} registered team <b>${escapeHtml(teamName)}</b> for <b>${escapeHtml(subeventName)}</b>${eventName ? ` (${escapeHtml(eventName)})` : ""} and added you as a member.</p>
+    ${needsPayment ? hcBox(`<p style="margin:0;">The entry fee is paid once by the team leader. Your place is confirmed when they pay.</p>`) : hcBox(`<p style="margin:0;">Your place is confirmed. Your attendance QR code is in My Registrations.</p>`)}
+    ${url ? `<p><a href="${escapeHtml(url)}">Open My Registrations</a></p>` : ""}
+    ${FOOT}
+  </div>`;
+
+export const volunteerDecisionTemplate = ({ name, slotTitle, eventName, accepted, url }) => `
+  <div style="font-family: Arial, sans-serif; padding:20px; color:#111;">
+    <h2>${accepted ? "Your volunteer request was accepted" : "Update on your volunteer request"}</h2>
+    <p>Hello <b>${escapeHtml(name)}</b>,</p>
+    <p>${
+      accepted
+        ? `You're volunteering as <b>${escapeHtml(slotTitle)}</b> at <b>${escapeHtml(eventName)}</b>. Any tasks the event team gives you will appear on your Volunteer page.`
+        : `The event team couldn't take you on as <b>${escapeHtml(slotTitle)}</b> at <b>${escapeHtml(eventName)}</b> this time. Thank you for offering to help.`
+    }</p>
+    ${url ? `<p><a href="${escapeHtml(url)}">Open your Volunteer page</a></p>` : ""}
+    ${FOOT}
+  </div>`;
+
+export const volunteerTasksTemplate = ({ name, eventName, tasks, url }) => `
+  <div style="font-family: Arial, sans-serif; padding:20px; color:#111;">
+    <h2>Your volunteer tasks for ${escapeHtml(eventName)}</h2>
+    <p>Hello <b>${escapeHtml(name)}</b>,</p>
+    <p>${
+      tasks.length
+        ? `The event team has asked you to help with: <b>${tasks.map(escapeHtml).join(" and ")}</b>. You can do this from your Volunteer page.`
+        : "The event team has removed your volunteer tasks for this event."
+    }</p>
+    ${url ? `<p><a href="${escapeHtml(url)}">Open your Volunteer page</a></p>` : ""}
+    ${FOOT}
+  </div>`;
+
+export const emailOtpTemplate = ({ name, code, minutes }) => `
+  <div style="font-family: Arial, sans-serif; padding:20px; color:#111;">
+    <h2>Your verification code</h2>
+    <p>Hello <b>${escapeHtml(name)}</b>,</p>
+    <p>Enter this code on the sign-up page to verify your email:</p>
+    <p style="font-size:30px; letter-spacing:8px; font-weight:bold; font-family: 'Courier New', monospace; margin:18px 0;">${escapeHtml(code)}</p>
+    <p>It expires in ${Number(minutes)} minutes. If you did not create an account, you can ignore this email.</p>
+    <p style="color:#666; font-size:12px;">Never share this code with anyone.</p>
+    ${FOOT}
+  </div>`;

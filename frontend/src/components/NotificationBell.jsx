@@ -4,6 +4,46 @@ import { BellIcon } from "@heroicons/react/24/outline";
 import { api } from "../services/api";
 import { useAuth } from "../context/AuthContext";
 import { AudienceBadge, Attachment } from "./AnnouncementCard";
+import { disablePush, enablePush, pushState } from "../services/push";
+
+/** Browser notifications on/off for this device. */
+function PushToggle() {
+  const [s, setS] = useState({ loading: true });
+  const [busy, setBusy] = useState(false);
+  useEffect(() => {
+    let alive = true;
+    pushState().then(
+      (x) => alive && setS(x),
+      () => alive && setS({ available: false })
+    );
+    return () => {
+      alive = false;
+    };
+  }, []);
+  if (s.loading) return null;
+  const toggle = async () => {
+    setBusy(true);
+    try {
+      if (s.enabled) await disablePush();
+      else await enablePush(s.publicKey);
+      setS(await pushState());
+    } catch (err) {
+      setS((x) => ({ ...x, error: err?.response?.data?.message || err.message }));
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <div className="flex items-center justify-between gap-3 border-t border-line px-4 py-2.5">
+      <span className="text-[12px] text-muted">{s.available ? (s.error || "Browser notifications on this device") : s.reason}</span>
+      {s.available && (
+        <button type="button" role="switch" aria-checked={!!s.enabled} disabled={busy} onClick={toggle} className={`btn btn-sm ${s.enabled ? "btn-ghost" : "btn-primary"}`}>
+          {busy ? "…" : s.enabled ? "Turn off" : "Turn on"}
+        </button>
+      )}
+    </div>
+  );
+}
 
 const POLL_MS = 60000;
 export const ANNOUNCEMENTS_CHANGED = "announcements:changed";
@@ -127,6 +167,7 @@ export default function NotificationBell() {
             </ul>
           )}
         </div>
+        <PushToggle />
       </PopoverPanel>
     </Popover>
   );
